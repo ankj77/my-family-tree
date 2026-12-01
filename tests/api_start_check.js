@@ -173,6 +173,13 @@ async function familyParamPicksTheTree() {
   assert.ok(calls.indexOf('GET /families/f1/tree') >= 0);
 }
 
+async function openingYourselfStartsFromGrandfather() {
+  reset('?person=a', member);
+  FT.api.start();
+  await settle();
+  assert.deepStrictEqual(opened, ['branch:gf']);
+}
+
 async function otherTreeShowsWholeTree() {
   reset('', { id: 'a', name: 'Asha', username: 'asha', roles: [], is_admin: false, is_global: false, home_family: 'f2' });
   FT.api.start();
@@ -183,6 +190,7 @@ async function otherTreeShowsWholeTree() {
 (async function () {
   await loggedInBoots();
   await otherTreeShowsWholeTree();
+  await openingYourselfStartsFromGrandfather();
   await adminSeesAdminItem();
   await loggedOutShowsLogin();
   await serverErrorShowsMessage();
