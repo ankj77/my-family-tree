@@ -44,7 +44,10 @@ API runs on Vercel in Singapore (sin1) next to TiDB Cloud in Singapore (ap-south
 - Admins create logins on the Admin page. The password is shown once; send it by WhatsApp.
 - Four roles. Global admin: sees and edits everything. Global reader: sees every family, edits nothing.
   Family admin: edits their own family and the wives married into it; deletes wait for a global admin.
-  Family reader: sees their birth family and their spouse's family, edits nothing.
+  Family reader: sees only their own family, edits nothing.
+- Everyone sees only their own family, plus any family they are admin of. A wife's own family is her
+  husband's; her birth family's admins can still edit her. A husband of a family's daughter has no
+  family until he enters his own village.
 - A new login starts as Family admin of the person's own family. Remove that role on the Roles tab to
   make them a Family reader.
 - Anyone can change their own password from the account menu. Admins can reset passwords for

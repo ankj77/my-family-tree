@@ -367,7 +367,7 @@ class TestRoleMigration(ApiCase):
         rows = self.query("SELECT person_id, scope, scope_id FROM role_grants WHERE person_id IN ('amit', 'rashmi', 'bash') "
                           "ORDER BY person_id")
         self.assertEqual([(r["person_id"], r["scope"], r["scope_id"]) for r in rows],
-                         [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "pugthala")])
+                         [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "bakheta")])
         self.assertEqual(migrate(self.conn.cursor()), (0, 0, 0))
 
 

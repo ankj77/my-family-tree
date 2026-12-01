@@ -25,18 +25,13 @@ class Access:
             return self.guest["scope"] == "reader"
         return self.is_global or any(g["scope"] == "reader" for g in self.mine)
 
-    def born_and_married_families(self, pid: str) -> set:
-        if pid not in self.graph.people:
-            return set()
-        people = [pid] + ([self.graph.spouse[pid]] if pid in self.graph.spouse else [])
-        return {self.graph.people[p].get("family_id") for p in people} - {None}
-
     def readable_families(self) -> set:
         if self.reads_everything():
             return set(self.graph.families)
         if self.guest is not None:
             return {self.guest["family_id"]} & set(self.graph.families)
-        found = self.born_and_married_families(self.actor_id) | self.admin_families()
+        own = {self.graph.home_family(self.actor_id)} if self.actor_id in self.graph.people else set()
+        found = own | self.admin_families()
         return found & set(self.graph.families)
 
     def can_read_family(self, family_id: str) -> bool:

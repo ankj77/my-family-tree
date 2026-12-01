@@ -78,10 +78,11 @@ class TestAccess(unittest.TestCase):
         grants_with_family = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "family", "scope_id": "bakheta"}]
         self.assertTrue(self.access("mohan", grants_with_family).can_manage_account("rashmi"))
 
-    def test_family_reader_reads_born_and_married_families(self):
+    def test_family_reader_reads_only_own_family_and_a_wife_owns_her_husbands(self):
         self.assertEqual(self.access("amit").readable_families(), {"bakheta"})
-        self.assertEqual(self.access("rashmi").readable_families(), {"bakheta", "pugthala"})
-        self.assertEqual(self.access("jagdish").readable_families(), {"bakheta", "pugthala"})
+        self.assertEqual(self.access("rashmi").readable_families(), {"bakheta"})
+        self.assertEqual(self.access("jagdish").readable_families(), {"bakheta"})
+        self.assertEqual(self.access("bash").readable_families(), {"pugthala"})
         self.assertEqual(self.access("sita").readable_families(), {"bakheta"})
         self.assertTrue(self.access("amit").can_read_person("neha"))
         self.assertFalse(self.access("amit").can_read_person("bash"))

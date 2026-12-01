@@ -28,7 +28,7 @@ class TestViewing(ApiCase):
         self.assertEqual(villages[2]["families"], [])
         people = self.get("/people").get_json()
         self.assertEqual(sorted(p["id"] for p in people),
-                         ["amit", "jagdish", "mohan", "neha", "ram", "sita", "vikram"])
+                         ["amit", "jagdish", "mohan", "neha", "ram", "rashmi", "sita", "vikram"])
         self.assertEqual(self.get("/families/pugthala/tree").status_code, 403)
         self.assertTrue(next(p for p in people if p["id"] == "amit")["has_account"])
 
@@ -61,7 +61,7 @@ class TestViewing(ApiCase):
         jagdish = find(tree, "jagdish")
         self.assertFalse(jagdish["can_delete"])
         self.assertIn("has children", jagdish["delete_reason"])
-        self.assertEqual(find(tree, "rashmi")["links"][0]["family_id"], "pugthala")
+        self.assertNotIn("pugthala", [l["family_id"] for l in find(tree, "rashmi")["links"]])
 
     def test_unknown_family(self):
         self.login("amit")

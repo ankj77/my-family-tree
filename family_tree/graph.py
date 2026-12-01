@@ -64,18 +64,15 @@ class Graph:
         return members | {self.spouse[m] for m in members if m in self.spouse}
 
     def home_family(self, pid: str) -> Optional[str]:
-        family = self.people[pid].get("family_id")
-        if family is None and pid in self.husband:
-            family = self.people[self.husband[pid]].get("family_id")
-        return family
+        if pid in self.husband and self.people[self.husband[pid]].get("family_id") is not None:
+            return self.people[self.husband[pid]].get("family_id")
+        return self.people[pid].get("family_id")
 
     def families_of(self, pid: str) -> Set[str]:
-        own = self.home_family(pid)
-        if pid in self.husband:
-            return {own, self.home_family(self.husband[pid])} - {None}
-        if own is None and pid in self.spouse:
-            return {self.home_family(self.spouse[pid])} - {None}
-        return {own} - {None}
+        found = {self.people[pid].get("family_id"), self.home_family(pid)} - {None}
+        if not found and pid in self.spouse:
+            found = {self.home_family(self.spouse[pid])} - {None}
+        return found
 
     def village_of(self, pid: str) -> Optional[str]:
         family = self.home_family(pid)
