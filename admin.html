@@ -265,12 +265,12 @@
   .village-option{display:block;width:100%;min-height:40px;padding:6px 12px;border:0;background:transparent;
     text-align:left;font-size:15px;font-family:var(--font);color:var(--ink);cursor:pointer;}
   .village-option:hover,.village-option.on{background:var(--canvas);}
-  #village-picker,#family-picker{min-height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
+  #village-picker{min-height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
     background:var(--card);color:var(--ink);font-size:16px;font-family:var(--font);box-sizing:border-box;}
-  #village-picker{width:11em;max-width:100%;color:var(--name-ink);font-weight:700;}
+  #village-picker{width:22em;max-width:100%;color:var(--name-ink);font-weight:700;}
   #village-picker::placeholder{color:var(--ink-muted);font-weight:400;}
-  #family-picker{max-width:100%;cursor:pointer;}
-  #village-picker:focus,#family-picker:focus{outline:2px solid var(--hl);outline-offset:1px;}
+  .village-option.create{color:var(--hl);font-weight:600;border-top:1px solid var(--edge);}
+  #village-picker:focus{outline:2px solid var(--hl);outline-offset:1px;}
   #sheet .edit-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
   #sheet .edit-form label[hidden]{display:none;}
   #sheet .edit-form label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;
@@ -560,20 +560,18 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     return '<b>' + esc(village.name) + '</b> · ' + esc(api.familyName(family));
   };
 
-  api.villageNamed = function (villages, name) {
-    var key = String(name || '').trim().toLowerCase();
-    return villages.filter(function (v) {
-      return v.families.length && v.name.toLowerCase() === key;
-    })[0] || null;
-  };
-
-  api.villagesMatching = function (villages, q) {
+  api.treeOptions = function (villages, q) {
     var key = String(q || '').trim().toLowerCase();
-    return villages.filter(function (v) {
-      return v.families.length && v.name.toLowerCase().indexOf(key) >= 0;
-    }).sort(function (a, b) {
-      return (b.name.toLowerCase().indexOf(key) === 0) - (a.name.toLowerCase().indexOf(key) === 0) ||
-        a.name.localeCompare(b.name);
+    var out = [];
+    villages.forEach(function (v) {
+      v.families.forEach(function (f) {
+        var label = v.name + ' (' + api.familyName(f) + ')';
+        if (label.toLowerCase().indexOf(key) >= 0) out.push({ id: f.id, label: label });
+      });
+    });
+    return out.sort(function (a, b) {
+      return (b.label.toLowerCase().indexOf(key) === 0) - (a.label.toLowerCase().indexOf(key) === 0) ||
+        a.label.localeCompare(b.label);
     });
   };
 
@@ -588,59 +586,35 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     }, function () {});
   };
 
-  function familySwitcher(villages, current) {
+  function familySwitcher(villages, current, canCreate) {
     var pick = document.createElement('div');
     pick.id = 'tree-pick';
     var place = document.createElement('input');
     place.id = 'village-picker';
     place.setAttribute('autocomplete', 'off');
-    place.setAttribute('aria-label', 'Village');
+    place.setAttribute('aria-label', 'Village and family');
     place.setAttribute('aria-controls', 'village-list');
     var list = document.createElement('div');
     list.id = 'village-list';
     list.setAttribute('role', 'listbox');
     list.classList.add('hidden');
-    var select = document.createElement('select');
-    select.id = 'family-picker';
-    select.setAttribute('aria-label', 'Family tree');
-    var chosen = null, shown = [], active = -1;
-    villages.forEach(function (v) {
-      v.families.forEach(function (f) { if (f.id === current) chosen = v; });
-    });
+    var currentLabel = (api.treeOptions(villages, '').filter(function (o) { return o.id === current; })[0] || {}).label || '';
+    var shown = [], active = -1;
+    place.value = currentLabel;
 
     function go(id) { location.assign(location.pathname + api.urlFor(id)); }
 
-    function showFamilies(v) {
-      chosen = v;
-      place.value = v.name;
-      select.innerHTML = '';
-      var here = v.families.some(function (f) { return f.id === current; });
-      if (!here) {
-        var ask = document.createElement('option');
-        ask.textContent = 'Choose family';
-        ask.disabled = true;
-        ask.selected = true;
-        select.appendChild(ask);
-      }
-      v.families.forEach(function (f) {
-        var option = document.createElement('option');
-        option.value = f.id;
-        option.textContent = api.familyName(f);
-        option.selected = f.id === current;
-        select.appendChild(option);
-      });
-    }
-
     function showList() {
-      shown = api.villagesMatching(villages, place.value);
+      shown = api.treeOptions(villages, place.value);
+      if (canCreate) shown.push({ create: true, label: '+ Create new village' });
       list.innerHTML = '';
-      shown.forEach(function (v, i) {
+      shown.forEach(function (o, i) {
         var option = document.createElement('button');
         option.type = 'button';
-        option.className = 'village-option' + (i === active ? ' on' : '');
+        option.className = 'village-option' + (i === active ? ' on' : '') + (o.create ? ' create' : '');
         option.setAttribute('role', 'option');
-        option.textContent = v.name;
-        option.addEventListener('mousedown', function (e) { e.preventDefault(); choose(v); });
+        option.textContent = o.label;
+        option.addEventListener('mousedown', function (e) { e.preventDefault(); choose(o); });
         list.appendChild(option);
       });
       if (shown.length) list.classList.remove('hidden');
@@ -655,18 +629,15 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       active = -1;
     }
 
-    function choose(v) {
+    function choose(o) {
       hideList();
-      place.value = v.name;
-      if (v !== chosen) {
-        go(v.families[0].id);
-        return;
-      }
       place.blur();
+      if (o.create) newVillageSheet();
+      else if (o.id !== current) go(o.id);
     }
 
     place.addEventListener('focus', function () {
-      place.placeholder = place.value || 'Village';
+      place.placeholder = currentLabel || 'Village';
       place.value = '';
       active = -1;
       showList();
@@ -688,15 +659,34 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     });
     place.addEventListener('blur', function () {
       hideList();
-      if (chosen) place.value = chosen.name;
+      place.value = currentLabel;
     });
-    select.addEventListener('change', function () { go(select.value); });
 
-    if (chosen) showFamilies(chosen);
     pick.appendChild(place);
     pick.appendChild(list);
-    pick.appendChild(select);
     document.querySelector('#toolbar .brand').appendChild(pick);
+  }
+
+  function newVillageSheet() {
+    var body = document.getElementById('sheet-body');
+    body.innerHTML = '<h3>Create new village</h3><form id="village-form" class="edit-form">' +
+      '<label>Village name<input name="name" required></label>' +
+      '<label>District (optional)<input name="district"></label>' +
+      '<label>State<input name="state" required></label>' +
+      '<label>Eldest ancestor (root of the tree)<input name="root_name" required></label>' +
+      '<div class="form-buttons"><button type="submit">Create</button></div>' +
+      '<p class="form-msg" role="alert"></p></form>';
+    document.getElementById('sheet').classList.remove('hidden');
+    var form = document.getElementById('village-form');
+    form.elements.name.focus();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements;
+      api.call('POST', '/families', { name: f.name.value.trim(), district: f.district.value.trim() || null,
+                                      state: f.state.value.trim(), root_name: f.root_name.value.trim() })
+        .then(function (made) { location.assign(location.pathname + api.urlFor(made.family_id)); },
+              function (err) { form.querySelector('.form-msg').textContent = err.message; });
+    });
   }
 
   function menuItem(label, onClick) {
@@ -763,7 +753,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.15.0';
+    version.textContent = 'Version 1.16.0';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -895,7 +885,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
         document.getElementById('login').classList.add('hidden');
         FT.boot(data);
         FT.init();
-        familySwitcher(api.villages, api.familyId);
+        familySwitcher(api.villages, api.familyId, me.is_global);
         namePrompt(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };

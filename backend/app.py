@@ -1140,6 +1140,30 @@ def find_or_add_village(cur, actor, graph, data):
     return vid, True
 
 
+@app.post("/families")
+def create_family():
+    actor, graph, access = context()
+    if not access.is_global:
+        raise ApiError(403, "Only a global admin can start a new village tree")
+    data = body()
+    root = clean_person_fields(graph, {"name": data.get("root_name"), "gender": "male"}, rules.EDIT_FIELDS)
+    if not root.get("name"):
+        raise RuleError("Enter the name of the eldest ancestor")
+    cur = conn().cursor()
+    vid, _ = find_or_add_village(cur, actor, graph, data)
+    cur.execute("SELECT name FROM villages WHERE id=%s", (vid,))
+    name = cur.fetchone()["name"]
+    family_id = naming.slug(name, set(graph.families), fallback="family")
+    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name}])
+    log(cur, actor, None, "family_create", None, {"family": family_id, "name": name, "village": vid})
+    pid = naming.slug(root["name"], set(graph.people))
+    root.update(id=pid, family_id=family_id, origin_village_id=vid, updated_by=actor)
+    db.insert_rows(cur, "people", [root])
+    log(cur, actor, pid, "create", None, root)
+    commit_checked(cur)
+    return jsonify(family_id=family_id, root_id=pid), 201
+
+
 @app.post("/me/family")
 def create_own_family():
     actor, graph, access = context()

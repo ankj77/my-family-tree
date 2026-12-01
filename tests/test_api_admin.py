@@ -189,7 +189,6 @@ class TestVillagesAndFamilies(ApiCase):
         self.assertEqual(self.get("/families/kakroi/tree").get_json()["tree"]["name"], "Lala")
         self.assertEqual(self.patch("/people/lala", {"family_id": None}).status_code, 200)
         self.assertEqual(self.get("/families/kakroi/tree").status_code, 404)
-        self.assertEqual(self.post("/families", {"village_id": "kakroi"}).status_code, 404)
 
     def test_global_admin_edits_and_deletes_villages(self):
         self.login("bash")
@@ -413,3 +412,18 @@ class TestCanAlsoView(ApiCase):
         self.login("amit")
         self.assertEqual(self.get("/families/pugthala/tree").status_code, 200)
         self.assertEqual(self.post("/villages", {"name": "X", "state": "Haryana"}).status_code, 403)
+
+
+class TestNewVillageTree(ApiCase):
+    def test_global_admin_starts_a_village_tree_with_its_eldest_ancestor(self):
+        self.login("bash")
+        self.assertEqual(self.post("/families", {"name": "Sonipat", "state": "Haryana", "root_name": "Lala Ji"}).status_code, 403)
+        self.post("/logout")
+        self.login("mohan")
+        self.assertEqual(self.post("/families", {"name": "Sonipat", "state": "Haryana"}).status_code, 409)
+        r = self.post("/families", {"name": "Sonipat", "district": "", "state": "Haryana", "root_name": "Lala Ji"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        made = r.get_json()
+        tree = self.get("/families/%s/tree" % made["family_id"]).get_json()
+        self.assertEqual((tree["tree"]["id"], tree["tree"]["name"]), (made["root_id"], "Lala Ji"))
+        self.assertEqual(tree["family"]["village"], "Sonipat")

@@ -97,19 +97,17 @@ async function loggedInBoots() {
   assert.strictEqual(brand.children.length, 1);
   assert.strictEqual(brand.children[0].id, 'tree-pick');
   assert.strictEqual(brand.children[0].children[0].id, 'village-picker');
-  assert.strictEqual(brand.children[0].children[0].value, 'Village');
-  assert.strictEqual(brand.children[0].children[2].id, 'family-picker');
-  assert.strictEqual(brand.children[0].children[2].children[0].textContent, 'Family');
-  var two = [{ name: 'Bakheta', families: [{ id: 'a' }, { id: 'b' }] }, { name: 'Empty', families: [] }];
-  assert.strictEqual(FT.api.villageNamed(two, ' bakheta '), two[0]);
-  assert.strictEqual(FT.api.villageNamed(two, 'Empty'), null);
-  assert.strictEqual(FT.api.villageNamed(two, 'Bak'), null);
-  var three = [{ name: 'Obra', families: [{ id: 'o' }] }, { name: 'Bakheta', families: [{ id: 'b' }] },
-               { name: 'Bal Pabana', families: [{ id: 'p' }] }, { name: 'Empty', families: [] }];
-  var names = function (q) { return FT.api.villagesMatching(three, q).map(function (v) { return v.name; }); };
-  assert.deepStrictEqual(names(''), ['Bakheta', 'Bal Pabana', 'Obra']);
-  assert.deepStrictEqual(names('b'), ['Bakheta', 'Bal Pabana', 'Obra']);
-  assert.deepStrictEqual(names('ab'), ['Bal Pabana']);
+  assert.strictEqual(brand.children[0].children[0].value, 'Village (Family)');
+  assert.strictEqual(brand.children[0].children.length, 2);
+  var three = [{ name: 'Obra', families: [{ id: 'o', root_name: 'Om' }] },
+               { name: 'Bakheta', families: [{ id: 'b', root_name: 'Ram', nickname: 'Vakil sahab wale' }] },
+               { name: 'Bal Pabana', families: [{ id: 'p', root_name: 'Prem', known_name: 'Seth Das' }] },
+               { name: 'Empty', families: [] }];
+  var labels = function (q) { return FT.api.treeOptions(three, q).map(function (o) { return o.label; }); };
+  assert.deepStrictEqual(labels(''), ['Bakheta (Vakil sahab wale)', 'Bal Pabana (\u2605 Seth Das)', 'Obra (Om)']);
+  assert.deepStrictEqual(labels('ba'), ['Bakheta (Vakil sahab wale)', 'Bal Pabana (\u2605 Seth Das)']);
+  assert.deepStrictEqual(labels('seth'), ['Bal Pabana (\u2605 Seth Das)']);
+  assert.deepStrictEqual(labels('om'), ['Obra (Om)']);
   assert.strictEqual(elements.who.textContent, 'Asha · Family reader');
   assert.strictEqual(elements.avatar.textContent, 'A');
   assert.deepStrictEqual(menuLabels(), ['Change password', 'Links', 'Log out', 'Username: asha', 'Version __VERSION__']);

@@ -255,12 +255,12 @@
   .village-option{display:block;width:100%;min-height:40px;padding:6px 12px;border:0;background:transparent;
     text-align:left;font-size:15px;font-family:var(--font);color:var(--ink);cursor:pointer;}
   .village-option:hover,.village-option.on{background:var(--canvas);}
-  #village-picker,#family-picker{min-height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
+  #village-picker{min-height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
     background:var(--card);color:var(--ink);font-size:16px;font-family:var(--font);box-sizing:border-box;}
-  #village-picker{width:11em;max-width:100%;color:var(--name-ink);font-weight:700;}
+  #village-picker{width:22em;max-width:100%;color:var(--name-ink);font-weight:700;}
   #village-picker::placeholder{color:var(--ink-muted);font-weight:400;}
-  #family-picker{max-width:100%;cursor:pointer;}
-  #village-picker:focus,#family-picker:focus{outline:2px solid var(--hl);outline-offset:1px;}
+  .village-option.create{color:var(--hl);font-weight:600;border-top:1px solid var(--edge);}
+  #village-picker:focus{outline:2px solid var(--hl);outline-offset:1px;}
   #sheet .edit-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
   #sheet .edit-form label[hidden]{display:none;}
   #sheet .edit-form label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;
