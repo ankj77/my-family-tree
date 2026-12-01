@@ -376,6 +376,13 @@ def can_name_tree(graph, access, pid):
     return family_id in graph.families and (access.is_global or family_id in access.admin_families())
 
 
+def clean_nickname(value):
+    nickname = " ".join(str(value or "").split()) or None
+    if nickname is not None and len(nickname) > 100:
+        raise RuleError("The nickname is longer than 100 characters")
+    return nickname
+
+
 @app.patch("/families/<family_id>")
 def update_family(family_id):
     actor, graph, access = context()
@@ -391,10 +398,7 @@ def update_family(family_id):
             raise RuleError("Only someone born in this family can be its known person")
         change["known_as_id"] = pid
     if "nickname" in data:
-        nickname = " ".join(str(data["nickname"] or "").split()) or None
-        if nickname is not None and len(nickname) > 100:
-            raise RuleError("The nickname is longer than 100 characters")
-        change["nickname"] = nickname
+        change["nickname"] = clean_nickname(data["nickname"])
     if not change:
         raise RuleError("Send known_as_id or nickname")
     family = graph.families[family_id]
@@ -1154,7 +1158,8 @@ def create_family():
     cur.execute("SELECT name FROM villages WHERE id=%s", (vid,))
     name = cur.fetchone()["name"]
     family_id = naming.slug(name, set(graph.families), fallback="family")
-    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name}])
+    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name,
+                                       "nickname": clean_nickname(data.get("nickname"))}])
     log(cur, actor, None, "family_create", None, {"family": family_id, "name": name, "village": vid})
     pid = naming.slug(root["name"], set(graph.people))
     root.update(id=pid, family_id=family_id, origin_village_id=vid, updated_by=actor)
@@ -1172,11 +1177,13 @@ def create_own_family():
     if graph.home_family(actor) is not None:
         raise RuleError("You are already in the %s family tree" % graph.families[graph.home_family(actor)]["name"])
     cur = conn().cursor()
-    vid, _ = find_or_add_village(cur, actor, graph, body())
+    data = body()
+    vid, _ = find_or_add_village(cur, actor, graph, data)
     cur.execute("SELECT name FROM villages WHERE id=%s", (vid,))
     name = cur.fetchone()["name"]
     family_id = naming.slug(name, set(graph.families), fallback="family")
-    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name}])
+    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name,
+                                       "nickname": clean_nickname(data.get("nickname"))}])
     log(cur, actor, None, "family_create", None, {"family": family_id, "name": name, "village": vid})
     change = {"family_id": family_id, "origin_village_id": vid}
     cur.execute("UPDATE people SET family_id=%s, origin_village_id=%s, updated_by=%s WHERE id=%s",

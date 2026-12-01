@@ -291,6 +291,7 @@
       '<label>District (optional)<input name="district"></label>' +
       '<label>State<input name="state" required></label>' +
       '<label>Eldest ancestor (root of the tree)<input name="root_name" required></label>' +
+      '<label>Family nickname (optional), e.g. Vakil sahab wale<input name="nickname" maxlength="100"></label>' +
       '<div class="form-buttons"><button type="submit">Create</button></div>' +
       '<p class="form-msg" role="alert"></p></form>';
     document.getElementById('sheet').classList.remove('hidden');
@@ -300,7 +301,8 @@
       e.preventDefault();
       var f = form.elements;
       api.call('POST', '/families', { name: f.name.value.trim(), district: f.district.value.trim() || null,
-                                      state: f.state.value.trim(), root_name: f.root_name.value.trim() })
+                                      state: f.state.value.trim(), root_name: f.root_name.value.trim(),
+                                      nickname: f.nickname.value.trim() || null })
         .then(function (made) { location.assign(location.pathname + api.urlFor(made.family_id)); },
               function (err) { form.querySelector('.form-msg').textContent = err.message; });
     });
@@ -453,7 +455,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = form.elements;
-      var v = { name: f.name.value.trim(), district: f.district.value.trim() || null, state: f.state.value.trim() };
+      var v = { name: f.name.value.trim(), district: f.district.value.trim() || null, state: f.state.value.trim(),
+                nickname: f.nickname.value.trim() || null };
       api.call('POST', '/me/family', v).then(function (made) {
         store('ft-family', made.family_id);
         location.assign(location.pathname);
