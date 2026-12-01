@@ -28,5 +28,5 @@ assert.strictEqual(admin.timeLeft('2026-10-09T10:00:05', t0), '0:05 left');
 assert.strictEqual(admin.timeLeft('2026-10-09T09:59:00', t0), 'Ended');
 assert.strictEqual(admin.roleList({ username: null, roles: [] }), '—');
 assert.strictEqual(admin.roleList({ username: 'amit', roles: [] }), 'Family reader');
-assert.strictEqual(admin.roleList({ username: 'mohan', roles: ['Global admin', 'Node admin (Ram)'] }), 'Global admin, Node admin (Ram)');
+assert.strictEqual(admin.roleList({ username: 'mohan', roles: ['Global admin', 'Family admin (Ram)'] }), 'Global admin, Family admin (Ram)');
 console.log('admin_check ok');

@@ -71,7 +71,7 @@ CREATE TABLE accounts (
 CREATE TABLE role_grants (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   person_id VARCHAR(64) NOT NULL,
-  scope ENUM('global','family','branch','reader') NOT NULL,
+  scope ENUM('global','family','reader') NOT NULL,
   scope_id VARCHAR(64) NOT NULL DEFAULT '',
   UNIQUE KEY uq_grant (person_id, scope, scope_id),
   CONSTRAINT fk_grant_account FOREIGN KEY (person_id) REFERENCES accounts(person_id) ON DELETE CASCADE

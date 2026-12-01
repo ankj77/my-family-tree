@@ -8,7 +8,7 @@ ORIGIN = {"Origin": "https://jainparivar.online"}
 ACCOUNTS = {
     "mohan": [("global", "")],
     "bash": [("family", "pugthala")],
-    "jagdish": [("branch", "jagdish")],
+    "jagdish": [("family", "bakheta")],
     "amit": [],
     "rashmi": [],
 }

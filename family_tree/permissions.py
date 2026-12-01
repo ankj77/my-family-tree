@@ -2,7 +2,7 @@ from typing import List, Optional
 
 from family_tree.graph import Graph
 
-RANK = {"reader": 0, "branch": 1, "family": 2, "global": 3}
+RANK = {"reader": 0, "family": 2, "global": 3}
 
 
 class Access:
@@ -36,9 +36,7 @@ class Access:
             return set(self.graph.families)
         if self.guest is not None:
             return {self.guest["family_id"]} & set(self.graph.families)
-        branch_families = {self.graph.home_family(g["scope_id"]) for g in self.mine
-                           if g["scope"] == "branch" and g["scope_id"] in self.graph.people}
-        found = self.born_and_married_families(self.actor_id) | self.admin_families() | branch_families
+        found = self.born_and_married_families(self.actor_id) | self.admin_families()
         return found & set(self.graph.families)
 
     def can_read_family(self, family_id: str) -> bool:
@@ -55,11 +53,8 @@ class Access:
             return None
         if self.is_global:
             return "admin"
-        if self.graph.home_family(pid) in self.admin_families():
+        if self.graph.families_of(pid) & self.admin_families():
             return "family"
-        for grant in self.mine:
-            if grant["scope"] == "branch" and pid in self.graph.branch(grant["scope_id"]):
-                return "branch"
         return None
 
     def can_edit(self, pid: str) -> bool:
@@ -69,24 +64,14 @@ class Access:
         return self.level(pid) in ("admin", "family")
 
     def delete_mode(self, pid: str) -> Optional[str]:
-        return {"admin": "direct", "family": "request", "branch": "request"}.get(self.level(pid))
-
-    def _covers(self, grant: dict) -> bool:
-        if self.is_global:
-            return True
-        if grant["scope"] == "branch":
-            return self.graph.home_family(grant["scope_id"]) in self.admin_families()
-        return False
+        return {"admin": "direct", "family": "request"}.get(self.level(pid))
 
     def can_manage_account(self, pid: str) -> bool:
         if not (self.is_admin_over(pid) and self.rank_of(pid) <= self.rank_of(self.actor_id)):
             return False
-        target_grants = [g for g in self.grants if g["person_id"] == pid]
-        return all(self._covers(g) for g in target_grants)
+        return all(self.can_grant(g["scope"], g["scope_id"]) for g in self.grants if g["person_id"] == pid)
 
     def can_grant(self, scope: str, scope_id: str) -> bool:
-        if scope in ("global", "family", "reader"):
-            return self.is_global
-        if scope == "branch":
-            return self.is_admin_over(scope_id)
-        return False
+        if scope == "family":
+            return self.is_global or scope_id in self.admin_families()
+        return scope in ("global", "reader") and self.is_global

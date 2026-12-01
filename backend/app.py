@@ -690,7 +690,6 @@ def delete_guard(graph, access, pid):
 
 def delete_person(cur, graph, actor, pid, action):
     log(cur, actor, pid, action, graph.people[pid], None)
-    cur.execute("DELETE FROM role_grants WHERE scope='branch' AND scope_id=%s", (pid,))
     cur.execute("DELETE FROM people WHERE id=%s", (pid,))
 
 
@@ -938,12 +937,21 @@ def create_account():
     db.insert_rows(cur, "accounts", [{"person_id": pid, "username": username, "password_hash": auth.make_hash(password),
                                       "expires_at": expires_at, "temp_minutes": minutes}])
     log(cur, actor, pid, "account_create", None, {"username": username, "temporary": temporary})
+    give_default_role(cur, actor, graph, pid)
     commit_checked(cur)
     out = {"username": username, "password": password}
     if temporary:
         out["minutes"] = minutes
         out["unused_hours"] = UNUSED_TEMP_LOGIN_HOURS
     return jsonify(out), 201
+
+
+def give_default_role(cur, actor, graph, pid):
+    family_id = graph.home_family(pid)
+    if family_id is None:
+        return
+    cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES (%s, 'family', %s)", (pid, family_id))
+    log(cur, actor, pid, "role_grant", None, {"scope": "family", "scope_id": family_id})
 
 
 @app.patch("/accounts/<pid>")
@@ -998,21 +1006,18 @@ def family_label(graph, family_id):
     return "%s · %s" % (family["name"], name_of(graph, graph.roots[family_id]))
 
 
-ROLE_NAMES = {"global": "Global admin", "family": "Family tree admin", "branch": "Node admin",
-              "reader": "Global reader"}
+ROLE_NAMES = {"global": "Global admin", "family": "Family admin", "reader": "Global reader"}
 
 
 def role_text(graph, grant):
-    if grant["scope"] in ("family", "branch"):
-        return "%s (%s)" % (ROLE_NAMES[grant["scope"]], scope_name(graph, grant))
+    if grant["scope"] == "family":
+        return "%s (%s)" % (ROLE_NAMES["family"], scope_name(graph, grant))
     return ROLE_NAMES[grant["scope"]]
 
 
 def scope_name(graph, grant):
     if grant["scope"] == "family":
         return family_label(graph, grant["scope_id"])
-    if grant["scope"] == "branch":
-        return name_of(graph, grant["scope_id"])
     if grant["scope"] == "reader":
         return "All families (read only)"
     return "Everything"
@@ -1036,15 +1041,13 @@ def create_grant():
     pid, scope = data.get("person_id"), data.get("scope")
     scope_id = "" if scope in ("global", "reader") else str(data.get("scope_id") or "")
     if scope not in RANK:
-        raise RuleError("scope must be global, family, branch or reader")
+        raise RuleError("scope must be global, family or reader")
     if pid not in graph.people:
         raise ApiError(404, "No such person")
     if pid not in graph.account_ids:
         raise RuleError("%s needs a login before getting a role" % name_of(graph, pid))
     if scope == "family" and scope_id not in graph.families:
         raise ApiError(404, "No such family")
-    if scope == "branch" and scope_id not in graph.people:
-        raise ApiError(404, "No such person to root the branch")
     if not access.can_manage_account(pid):
         raise ApiError(403, "You cannot give roles to %s" % name_of(graph, pid))
     if not access.can_grant(scope, scope_id):

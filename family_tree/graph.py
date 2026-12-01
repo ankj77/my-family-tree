@@ -17,6 +17,7 @@ class Graph:
         self.villages = {v["id"]: v for v in villages}
         self.account_ids = set(account_ids)
         self.spouse = {}
+        self.husband = {wife: husband for husband, wife in self.marriages}
         for husband, wife in self.marriages:
             self.spouse[husband] = wife
             self.spouse[wife] = husband
@@ -67,6 +68,12 @@ class Graph:
         if family is None and pid in self.spouse:
             family = self.people[self.spouse[pid]].get("family_id")
         return family
+
+    def families_of(self, pid: str) -> Set[str]:
+        found = {self.home_family(pid)}
+        if pid in self.husband:
+            found.add(self.home_family(self.husband[pid]))
+        return found - {None}
 
     def village_of(self, pid: str) -> Optional[str]:
         family = self.home_family(pid)

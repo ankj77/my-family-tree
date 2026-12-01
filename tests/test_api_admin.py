@@ -22,6 +22,8 @@ class TestAccounts(ApiCase):
         self.assertEqual(self.post("/accounts", {"person_id": "neha"}).status_code, 409)
         self.post("/logout")
         self.assertEqual(self.post("/login", {"username": "neha", "password": made["password"]}).status_code, 200)
+        self.assertEqual([(r["scope"], r["scope_id"]) for r in self.get("/me").get_json()["roles"]],
+                         [("family", "bakheta")])
 
     def test_temporary_login_ends_after_five_minutes(self):
         self.login("mohan")
@@ -124,29 +126,32 @@ class TestRoles(ApiCase):
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(self.delete("/role-grants/%d" % made["id"]).status_code, 200)
 
-    def test_village_admin_limits(self):
+    def test_family_admin_limits(self):
         self.login("bash")
         self.assertEqual(self.post("/role-grants", {"person_id": "rashmi", "scope": "family",
-                                                    "scope_id": "pugthala"}).status_code, 403)
+                                                    "scope_id": "bakheta"}).status_code, 403)
+        self.assertEqual(self.post("/role-grants", {"person_id": "rashmi", "scope": "reader"}).status_code, 403)
         self.assertEqual(self.post("/role-grants", {"person_id": "rashmi", "scope": "branch",
-                                                    "scope_id": "rashmi"}).status_code, 201)
+                                                    "scope_id": "rashmi"}).status_code, 409)
+        self.assertEqual(self.post("/role-grants", {"person_id": "rashmi", "scope": "family",
+                                                    "scope_id": "pugthala"}).status_code, 201)
 
     def test_cannot_give_roles_to_out_of_scope_person(self):
         self.login("bash")
-        r = self.post("/role-grants", {"person_id": "amit", "scope": "branch", "scope_id": "rashmi"})
+        r = self.post("/role-grants", {"person_id": "amit", "scope": "family", "scope_id": "pugthala"})
         self.assertEqual(r.status_code, 403)
 
     def test_cannot_revoke_roles_of_higher_holder(self):
-        self.query("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('mohan', 'branch', 'bash')")
+        self.query("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('mohan', 'family', 'pugthala')")
         self.conn.commit()
         self.login("bash")
-        r = self.delete("/role-grants/%d" % self.query("SELECT id FROM role_grants WHERE person_id='mohan' AND scope='branch'")[0]["id"])
+        r = self.delete("/role-grants/%d" % self.query("SELECT id FROM role_grants WHERE person_id='mohan' AND scope='family'")[0]["id"])
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='mohan' AND scope='branch'")[0]["n"], 1)
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='mohan' AND scope='family'")[0]["n"], 1)
 
     def test_needs_a_login(self):
         self.login("mohan")
-        r = self.post("/role-grants", {"person_id": "vikram", "scope": "branch", "scope_id": "neha"})
+        r = self.post("/role-grants", {"person_id": "vikram", "scope": "family", "scope_id": "bakheta"})
         self.assertEqual(r.status_code, 409)
 
     def test_last_global_admin(self):
@@ -209,8 +214,8 @@ class TestVillagesAndFamilies(ApiCase):
         self.login("mohan")
         roles = {a["person_id"]: a["roles"] for a in self.get("/accounts").get_json()}
         self.assertEqual(roles["mohan"], ["Global admin"])
-        self.assertEqual(roles["bash"], ["Family tree admin (Pugthala · Bash)"])
-        self.assertEqual(roles["jagdish"], ["Node admin (Jagdish)"])
+        self.assertEqual(roles["bash"], ["Family admin (Pugthala · Bash)"])
+        self.assertEqual(roles["jagdish"], ["Family admin (Bakheta · Ram)"])
         self.assertEqual(roles["amit"], [])
 
 
@@ -245,21 +250,28 @@ class TestFinalFixes(ApiCase):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(self.get("/me").status_code, 200)
 
-    def test_peer_village_admin_cannot_be_removed(self):
+    def test_peer_family_admin_can_be_made_reader(self):
         self.conn.cursor().execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('rashmi', 'family', 'pugthala')")
+        self.conn.commit()
+        self.login("bash")
+        grant = self.query("SELECT id FROM role_grants WHERE person_id='rashmi'")[0]["id"]
+        self.assertEqual(self.delete("/role-grants/%d" % grant).status_code, 200)
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='rashmi'")[0]["n"], 0)
+
+    def test_global_reader_is_out_of_family_admin_reach(self):
+        self.conn.cursor().execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('rashmi', 'reader', '')")
         self.conn.commit()
         self.login("bash")
         self.assertEqual(self.delete("/accounts/rashmi").status_code, 403)
         self.assertEqual(self.delete("/people/rashmi").status_code, 403)
-        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='rashmi'")[0]["n"], 1)
         self.assertEqual(self.query("SELECT COUNT(*) AS n FROM accounts WHERE person_id='rashmi'")[0]["n"], 1)
 
-    def test_peer_admin_childless_person_delete_refused(self):
+    def test_global_reader_childless_person_delete_refused(self):
         with self.conn.cursor() as cur:
             cur.execute("INSERT INTO people (id, name, family_id, father_id, gender, life) "
                         "VALUES ('kaka', 'Kaka', 'pugthala', 'bash', 'male', 'living')")
             cur.execute("INSERT INTO accounts (person_id, username, password_hash) VALUES ('kaka', 'kaka', 'x')")
-            cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('kaka', 'family', 'pugthala')")
+            cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('kaka', 'reader', '')")
         self.conn.commit()
         self.login("bash")
         self.assertEqual(self.delete("/people/kaka").status_code, 403)
@@ -275,7 +287,7 @@ class TestFinalFixes(ApiCase):
         actions = [(e["action"], e["person_id"]) for e in self.get("/change-log?limit=1").get_json()]
         self.assertEqual(actions, [("delete_request", "kaka")])
         self.post("/logout")
-        self.login("jagdish")
+        self.login("amit")
         self.assertEqual(self.get("/change-log").status_code, 403)
 
     def test_log_limit_applies_after_filtering(self):
@@ -346,3 +358,14 @@ class TestGuests(ApiCase):
         self.assertEqual(self.post("/guests", {"username": "demo2", "minutes": 5, "scope": "family"}).status_code, 409)
         self.assertEqual(self.post("/guests", {"username": "demo2", "minutes": 5, "scope": "reader"}).status_code, 201)
         self.assertEqual(self.post("/accounts", {"person_id": "neha", "username": "demo2"}).status_code, 409)
+
+
+class TestRoleMigration(ApiCase):
+    def test_logins_without_a_role_become_family_admins(self):
+        from db.migrate_roles import migrate
+        self.assertEqual(migrate(self.conn.cursor()), (0, 2))
+        rows = self.query("SELECT person_id, scope, scope_id FROM role_grants WHERE person_id IN ('amit', 'rashmi', 'bash') "
+                          "ORDER BY person_id")
+        self.assertEqual([(r["person_id"], r["scope"], r["scope_id"]) for r in rows],
+                         [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "pugthala")])
+        self.assertEqual(migrate(self.conn.cursor()), (0, 0))

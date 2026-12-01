@@ -30,16 +30,12 @@ class TestAccess(unittest.TestCase):
         self.assertEqual(a.level("vikram"), "family")
         self.assertEqual(a.level("sita"), "family")
 
-    def test_branch_rep_reaches_branch_and_spouses(self):
+    def test_family_admin_reaches_whole_own_family(self):
         a = self.access("jagdish")
-        for pid in ("jagdish", "amit", "neha", "rashmi", "vikram"):
-            self.assertEqual(a.level(pid), "branch", pid)
-        for pid in ("ram", "mohan", "sita", "bash"):
-            self.assertIsNone(a.level(pid), pid)
-
-    def test_branch_rep_delete_becomes_request(self):
-        self.assertEqual(self.access("jagdish").delete_mode("amit"), "request")
-        self.assertIsNone(self.access("jagdish").delete_mode("mohan"))
+        for pid in ("jagdish", "amit", "neha", "vikram", "ram", "mohan", "sita", "rashmi"):
+            self.assertEqual(a.level(pid), "family", pid)
+        self.assertIsNone(a.level("bash"))
+        self.assertEqual(a.delete_mode("amit"), "request")
 
     def test_member_can_only_view(self):
         a = self.access("amit")
@@ -51,17 +47,17 @@ class TestAccess(unittest.TestCase):
         self.assertFalse(self.access("bash").can_manage_account("mohan"))
         grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "global", "scope_id": ""}]
         self.assertFalse(self.access("bash", grants).can_manage_account("rashmi"))
-        self.assertFalse(self.access("jagdish").can_manage_account("amit"))
+        self.assertTrue(self.access("jagdish").can_manage_account("amit"))
+        self.assertFalse(self.access("jagdish").can_manage_account("mohan"))
 
     def test_granting(self):
         self.assertTrue(self.access("mohan").can_grant("family", "bakheta"))
         self.assertTrue(self.access("mohan").can_grant("reader", ""))
-        self.assertFalse(self.access("bash").can_grant("family", "pugthala"))
         self.assertFalse(self.access("bash").can_grant("reader", ""))
         self.assertFalse(self.access("bash").can_grant("global", ""))
-        self.assertTrue(self.access("bash").can_grant("branch", "rashmi"))
-        self.assertFalse(self.access("bash").can_grant("branch", "jagdish"))
-        self.assertFalse(self.access("jagdish").can_grant("branch", "amit"))
+        self.assertTrue(self.access("bash").can_grant("family", "pugthala"))
+        self.assertFalse(self.access("jagdish").can_grant("family", "pugthala"))
+        self.assertFalse(self.access("bash").can_grant("branch", "rashmi"))
 
     def test_unknown_person(self):
         self.assertIsNone(self.access("mohan").level("nobody"))
@@ -70,19 +66,17 @@ class TestAccess(unittest.TestCase):
         grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "family", "scope_id": "bakheta"}]
         self.assertFalse(self.access("bash", grants).can_manage_account("rashmi"))
 
-    def test_family_admin_can_manage_account_with_covered_branch_grant(self):
-        grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "branch", "scope_id": "bash"}]
+    def test_family_admin_manages_peer_admin_of_same_family(self):
+        grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "family", "scope_id": "pugthala"}]
         self.assertTrue(self.access("bash", grants).can_manage_account("rashmi"))
 
-    def test_family_admin_cannot_manage_account_with_uncovered_branch_grant(self):
-        grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "branch", "scope_id": "amit"}]
-        self.assertFalse(self.access("bash", grants).can_manage_account("rashmi"))
+    def test_family_admin_cannot_manage_global_reader(self):
+        grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "amit", "scope": "reader", "scope_id": ""}]
+        self.assertFalse(self.access("jagdish", grants).can_manage_account("amit"))
 
     def test_global_admin_can_manage_all_grants(self):
         grants_with_family = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "family", "scope_id": "bakheta"}]
         self.assertTrue(self.access("mohan", grants_with_family).can_manage_account("rashmi"))
-        grants_with_branch = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "branch", "scope_id": "amit"}]
-        self.assertTrue(self.access("mohan", grants_with_branch).can_manage_account("rashmi"))
 
     def test_family_reader_reads_born_and_married_families(self):
         self.assertEqual(self.access("amit").readable_families(), {"bakheta"})

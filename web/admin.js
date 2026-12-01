@@ -1,7 +1,7 @@
 (function (admin) {
   var TABS = [['accounts', 'Accounts'], ['roles', 'Roles'], ['deletes', 'Pending deletes'],
     ['families', 'Villages & families'], ['log', 'Change log']];
-  var ROLE = { global: 'Global admin', family: 'Family tree admin', branch: 'Node admin', reader: 'Global reader' };
+  var ROLE = { global: 'Global admin', family: 'Family admin', reader: 'Global reader' };
   var state = {};
   var main;
 
@@ -139,9 +139,8 @@
       return api().call('GET', '/role-grants').then(function (list) {
         var holders = state.people.filter(function (p) { return p.has_account; }).map(function (p) { return [p.id, label(p)]; });
         var scopes = state.me.is_global
-          ? [['family', ROLE.family], ['branch', ROLE.branch], ['reader', ROLE.reader], ['global', ROLE.global]]
-          : [['branch', ROLE.branch]];
-        var everyone = state.people.map(function (p) { return [p.id, label(p) + (p.family_id ? ' (' + familyName(p.family_id) + ')' : '')]; });
+          ? [['family', ROLE.family], ['reader', ROLE.reader], ['global', ROLE.global]]
+          : [['family', ROLE.family]];
         return table(['Person', 'Role', 'Covers', ''], list.map(function (g) {
           return '<tr><td>' + esc(g.person) + '</td><td>' + esc(ROLE[g.scope]) + '</td><td>' + esc(g.scope_name) +
             '</td><td><button type="button" data-revoke="' + g.id + '">Remove</button></td></tr>';
@@ -149,8 +148,7 @@
           '<h3>Give a role</h3><form data-form="grant" class="admin-form">' +
           select('person_id', 'Person (must have a login)', holders) +
           select('scope', 'Role', scopes) +
-          (state.me.is_global ? select('family_id', 'Family tree (for family tree admin)', familyOptions()) : '') +
-          select('branch_id', 'Node: this person, his wife and all descendants (for node admin)', everyone) +
+          select('family_id', 'Family (for family admin)', familyOptions()) +
           '<button type="submit">Give role</button></form>';
       });
     },
@@ -401,7 +399,7 @@
     } else if (kind === 'grant') {
       request = api().call('POST', '/role-grants', {
         person_id: v.person_id, scope: v.scope,
-        scope_id: v.scope === 'family' ? v.family_id : v.scope === 'branch' ? v.branch_id : ''
+        scope_id: v.scope === 'family' ? v.family_id : ''
       });
     } else if (kind === 'village') {
       request = api().call('POST', '/villages', { name: v.name, district: v.district || null, state: v.state || null });

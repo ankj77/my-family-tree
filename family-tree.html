@@ -346,7 +346,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.10.4</p>
+    <p class="login-version">Version 1.11.0</p>
   </form>
 </div>
 <div id="toolbar">
@@ -397,7 +397,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       <button id="expand-all" type="button">Expand all</button>
     </div>
   </div>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.10.4</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.11.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -2606,8 +2606,7 @@ FT.views.living = {
     if (me.guest) return 'Guest (view only)';
     if (me.is_global) return 'Global admin';
     var scopes = me.roles.map(function (r) { return r.scope; });
-    if (scopes.indexOf('family') >= 0) return 'Family tree admin';
-    if (scopes.indexOf('branch') >= 0) return 'Node admin';
+    if (scopes.indexOf('family') >= 0) return 'Family admin';
     if (scopes.indexOf('reader') >= 0) return 'Global reader';
     return 'Family reader';
   };
@@ -2910,7 +2909,7 @@ FT.views.living = {
     });
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.10.4';
+    version.textContent = 'Version 1.11.0';
     document.getElementById('menu').appendChild(version);
   }
 

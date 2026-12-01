@@ -49,17 +49,15 @@ class TestViewing(ApiCase):
         tree = self.get("/families/bakheta/tree").get_json()["tree"]
         self.assertEqual(find(tree, "rashmi")["parent_families"], {})
 
-    def test_tree_flags_for_branch_rep(self):
+    def test_tree_flags_for_family_admin(self):
         self.login("jagdish")
         tree = self.get("/families/bakheta/tree").get_json()["tree"]
         self.assertEqual(tree["id"], "ram")
         amit = find(tree, "amit")
         self.assertTrue(amit["can_edit"])
-        self.assertFalse(amit["can_move"])
+        self.assertTrue(amit["can_move"])
         self.assertEqual(amit["can_delete"], "request")
         self.assertEqual(amit["edit"]["gender"], "male")
-        self.assertFalse(find(tree, "mohan")["can_edit"])
-        self.assertIsNone(find(tree, "mohan")["edit"])
         jagdish = find(tree, "jagdish")
         self.assertFalse(jagdish["can_delete"])
         self.assertIn("has children", jagdish["delete_reason"])
@@ -103,9 +101,9 @@ class TestAdding(ApiCase):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(self.query("SELECT COUNT(*) AS n FROM people")[0]["n"], 9)
 
-    def test_outside_branch_is_forbidden(self):
+    def test_outside_family_is_forbidden(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "mohan", "name": "X"})
+        r = self.post("/people", {"as": "child", "parent_id": "bash", "name": "X"})
         self.assertEqual(r.status_code, 403)
 
     def test_add_spouse(self):
@@ -206,9 +204,9 @@ class TestEditing(ApiCase):
         self.assertEqual(edit["family_id"], "bakheta")
         self.assertEqual(edit["father_id"], "jagdish")
 
-    def test_rep_cannot_move(self):
-        self.login("jagdish")
-        self.assertEqual(self.patch("/people/amit", {"father_id": "mohan"}).status_code, 403)
+    def test_family_reader_cannot_edit(self):
+        self.login("amit")
+        self.assertEqual(self.patch("/people/amit", {"born": "1990"}).status_code, 403)
 
     def test_admin_moves(self):
         self.login("mohan")
@@ -276,18 +274,6 @@ class TestDeleting(ApiCase):
         self.login("amit")
         self.assertEqual(self.delete("/people/neha").status_code, 403)
         self.assertEqual(self.get("/delete-requests").status_code, 403)
-
-    def test_deleting_a_branch_root_removes_that_role(self):
-        with self.conn.cursor() as cur:
-            cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('rashmi','branch','amit')")
-        self.conn.commit()
-        self.login("mohan")
-        self.assertEqual(self.delete("/people/amit").status_code, 200)
-        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE scope_id='amit'")[0]["n"], 0)
-        self.post("/logout")
-        self.login("rashmi")
-        self.assertEqual(self.get("/me").get_json()["roles"], [])
-        self.assertEqual(self.get("/families/bakheta/tree").status_code, 200)
 
 
 class TestScope(ApiCase):
@@ -376,6 +362,6 @@ class TestKnownAs(ApiCase):
         self.login("mohan")
         self.assertEqual(self.patch("/families/bakheta", {"known_as_id": "bash"}).status_code, 409)
 
-    def test_branch_admin_cannot_rename(self):
-        self.login("jagdish")
+    def test_family_admin_of_other_family_cannot_rename(self):
+        self.login("bash")
         self.assertEqual(self.patch("/families/bakheta", {"known_as_id": "jagdish"}).status_code, 403)
