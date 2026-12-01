@@ -26,6 +26,12 @@
     return account.roles.length ? account.roles.join(', ') : 'Family reader';
   };
 
+  admin.nicknameChanges = function (village, values) {
+    return village.families.filter(function (f) {
+      return ('nick:' + f.id) in values && (values['nick:' + f.id] || null) !== (f.nickname || null);
+    }).map(function (f) { return [f.id, values['nick:' + f.id] || null]; });
+  };
+
   admin.nameableFamilies = function (me, options) {
     var mine = me.roles.filter(function (r) { return r.scope === 'family'; }).map(function (r) { return r.scope_id; });
     return options.filter(function (o) { return me.is_global || mine.indexOf(o[0]) >= 0; });
@@ -348,6 +354,9 @@
     button.closest('tr').innerHTML = '<td colspan="6"><form data-form="village-edit" data-id="' + esc(id) + '" class="temp-form">' +
       field('name', 'Village name', v.name, true) + field('district', 'District (optional)', v.district) +
       field('state', 'State', v.state, true) +
+      v.families.map(function (f) {
+        return field('nick:' + f.id, 'Family nickname (' + (f.root_name || f.name) + ')', f.nickname);
+      }).join('') +
       '<button type="submit">Save</button> <button type="button" data-cancel>Cancel</button></form></td>';
   }
 
@@ -395,8 +404,13 @@
     } else if (kind === 'village') {
       request = api().call('POST', '/villages', { name: v.name, district: v.district || null, state: v.state || null });
     } else if (kind === 'village-edit') {
-      request = api().call('PATCH', '/villages/' + encodeURIComponent(form.getAttribute('data-id')),
-        { name: v.name, district: v.district || null, state: v.state });
+      var village = state.villages.filter(function (x) { return x.id === form.getAttribute('data-id'); })[0];
+      request = api().call('PATCH', '/villages/' + encodeURIComponent(village.id),
+        { name: v.name, district: v.district || null, state: v.state }).then(function () {
+        return Promise.all(admin.nicknameChanges(village, v).map(function (c) {
+          return api().call('PATCH', '/families/' + encodeURIComponent(c[0]), { nickname: c[1] });
+        }));
+      });
     } else {
       return;
     }

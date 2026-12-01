@@ -31,3 +31,8 @@ assert.deepStrictEqual(admin.nameableFamilies({ is_global: true, roles: [] }, op
 assert.deepStrictEqual(admin.nameableFamilies({ is_global: false, roles: [{ scope: 'family', scope_id: 'pugthala' }] }, options),
   [['pugthala', 'Pugthala']]);
 assert.deepStrictEqual(admin.nameableFamilies({ is_global: false, roles: [] }, options), []);
+var bak = { families: [{ id: 'bakheta', nickname: 'Old' }, { id: 'other', nickname: null }] };
+assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': 'New', 'nick:other': '' }), [['bakheta', 'New']]);
+assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': '', 'nick:other': 'Vakil' }),
+  [['bakheta', null], ['other', 'Vakil']]);
+assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': 'Old' }), []);
