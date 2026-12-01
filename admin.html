@@ -755,7 +755,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.18.0';
+    version.textContent = 'Version 1.18.1';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -1108,7 +1108,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
           text('root_name', 'Eldest ancestor (optional, starts the family tree)') +
           text('nickname', 'Family nickname (optional, needs the eldest ancestor)') +
           '<button type="submit">Add village</button></form>' +
-          '<p class="relation">Fill the eldest ancestor to start the village's family tree now; it also starts by itself when you add the father of someone whose home village is set.</p>';
+          '<p class="relation">Fill the eldest ancestor to start the family tree of the village now; it also starts by itself when you add the father of someone whose home village is set.</p>';
       }
       return Promise.resolve(html);
     },

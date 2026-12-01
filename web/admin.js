@@ -197,7 +197,7 @@
           text('root_name', 'Eldest ancestor (optional, starts the family tree)') +
           text('nickname', 'Family nickname (optional, needs the eldest ancestor)') +
           '<button type="submit">Add village</button></form>' +
-          '<p class="relation">Fill the eldest ancestor to start the village's family tree now; it also starts by itself when you add the father of someone whose home village is set.</p>';
+          '<p class="relation">Fill the eldest ancestor to start the family tree of the village now; it also starts by itself when you add the father of someone whose home village is set.</p>';
       }
       return Promise.resolve(html);
     },
