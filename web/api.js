@@ -442,6 +442,32 @@
     });
   }
 
+  api.needsOwnVillage = function (me, familyParam) {
+    return !me.guest && !me.home_family && !familyParam;
+  };
+
+  function showSetup() {
+    var form = document.getElementById('setup-form');
+    document.getElementById('login-form').hidden = true;
+    form.hidden = false;
+    document.getElementById('login').classList.remove('hidden');
+    document.getElementById('setup-out').addEventListener('click', function () {
+      api.call('POST', '/logout', {}).then(function () { location.reload(); }, function () { location.reload(); });
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements;
+      var v = { name: f.name.value.trim(), district: f.district.value.trim() || null, state: f.state.value.trim() };
+      api.call('POST', '/me/family', v).then(function (made) {
+        store('ft-family', made.family_id);
+        location.assign(location.pathname);
+      }, function (err) {
+        document.getElementById('setup-msg').textContent = err.message;
+      });
+    });
+    form.elements.name.focus();
+  }
+
   api.start = function () {
     api.root = api.base(location.hostname);
     wireLogin();
@@ -450,6 +476,7 @@
       if (param('la') && (param('lb') || param('lv')) && !me.guest) {
         return startLink(me, param('la'), param('lb'), param('lv'));
       }
+      if (api.needsOwnVillage(me, param('family'))) return showSetup();
       return api.call('GET', '/villages').then(function (villages) {
         api.villages = villages;
         var id = api.pickFamily(param('family'), stored('ft-family'), me.home_family, villages);

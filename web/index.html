@@ -26,6 +26,17 @@
     <p id="login-msg" role="alert"></p>
     <p class="login-version">Version __VERSION__</p>
   </form>
+  <form id="setup-form" hidden>
+    <img class="login-logo" src="web/icons/logo.png" alt="">
+    <h1>Your village</h1>
+    <p class="login-hi">You are not in a family tree yet. Enter your own village to start your family tree.</p>
+    <input name="name" placeholder="Village name" aria-label="Village name" required>
+    <input name="district" placeholder="District (optional)" aria-label="District">
+    <input name="state" placeholder="State" aria-label="State" required>
+    <button id="setup-enter" type="submit">Create my village</button>
+    <button id="setup-out" type="button">Log out</button>
+    <p id="setup-msg" role="alert"></p>
+  </form>
 </div>
 <div id="toolbar">
   <div class="top-row">

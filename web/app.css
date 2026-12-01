@@ -230,12 +230,12 @@
   #login{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
     background:var(--sky);background-color:var(--canvas);padding:16px;box-sizing:border-box;}
   #login.hidden{display:none;}
-  #login-form{width:100%;max-width:340px;background:var(--card);border-top:4px solid var(--hl);
+  #login-form,#setup-form{width:100%;max-width:340px;background:var(--card);border-top:4px solid var(--hl);
     box-shadow:var(--shadow-card);padding:28px 24px;box-sizing:border-box;text-align:center;}
   .login-logo{display:block;width:200px;max-width:70%;margin:-8px auto 4px;mix-blend-mode:multiply;}
   #login h1{margin:0;font-family:var(--serif);font-size:26px;font-weight:600;color:var(--name-ink);}
   #login .login-hi{margin:2px 0 20px;color:var(--ink-muted);font-size:15px;}
-  #login-form input{display:block;width:100%;box-sizing:border-box;font-size:17px;min-height:48px;
+  #login-form input,#setup-form input{display:block;width:100%;box-sizing:border-box;font-size:17px;min-height:48px;
     padding:8px 10px;margin-top:10px;border:1px solid var(--edge);font-family:var(--font);}
   #login-form .pass-wrap{position:relative;margin-top:10px;}
   #login-form .pass-wrap input{margin-top:0;padding-right:72px;}
@@ -268,14 +268,16 @@
   #sheet .sheet-why{flex-basis:100%;margin:0;font-size:12px;color:var(--ink-muted);}
   #sheet .sheet-links{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px;}
   #sheet .sheet-links a{color:var(--hl);}
-  #login-enter{margin-top:12px;width:100%;min-height:48px;font-size:16px;cursor:pointer;
+  #login-enter,#setup-enter{margin-top:12px;width:100%;min-height:48px;font-size:16px;cursor:pointer;
     background:var(--hl);color:#fff;border:0;font-family:var(--font);}
   .install-app{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--edge);
     background:var(--card);color:var(--name-ink);font-size:14px;font-weight:600;cursor:pointer;
     font-family:var(--font);box-shadow:var(--shadow-card);}
   #login .install-app{margin-top:12px;width:100%;}
   .install-app.hidden{display:none;}
-  #login-msg{min-height:1.4em;margin:14px 0 0;font-size:14px;color:var(--warn);}
+  #setup-out{margin-top:10px;width:100%;min-height:44px;font-size:15px;cursor:pointer;
+    background:transparent;color:var(--hl);border:1px solid var(--edge);font-family:var(--font);}
+  #login-msg,#setup-msg{min-height:1.4em;margin:14px 0 0;font-size:14px;color:var(--warn);}
   #refresh{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);
     background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;
     box-shadow:var(--shadow-card);padding:0;}

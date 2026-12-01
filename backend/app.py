@@ -937,7 +937,8 @@ def create_account():
     db.insert_rows(cur, "accounts", [{"person_id": pid, "username": username, "password_hash": auth.make_hash(password),
                                       "expires_at": expires_at, "temp_minutes": minutes}])
     log(cur, actor, pid, "account_create", None, {"username": username, "temporary": temporary})
-    give_default_role(cur, actor, graph, pid)
+    if graph.home_family(pid) is not None:
+        give_family_admin(cur, actor, pid, graph.home_family(pid))
     commit_checked(cur)
     out = {"username": username, "password": password}
     if temporary:
@@ -946,10 +947,7 @@ def create_account():
     return jsonify(out), 201
 
 
-def give_default_role(cur, actor, graph, pid):
-    family_id = graph.home_family(pid)
-    if family_id is None:
-        return
+def give_family_admin(cur, actor, pid, family_id):
     cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES (%s, 'family', %s)", (pid, family_id))
     log(cur, actor, pid, "role_grant", None, {"scope": "family", "scope_id": family_id})
 
@@ -1099,22 +1097,50 @@ def create_village():
     actor, graph, access = context()
     if not any(g["scope"] != "reader" for g in access.mine):
         raise ApiError(403, "Only people who can edit the tree can add villages")
-    data = body()
+    vid, made = find_or_add_village(conn().cursor(), actor, graph, body())
+    if not made:
+        return jsonify(id=vid, existing=True)
+    conn().commit()
+    return jsonify(id=vid), 201
+
+
+def find_or_add_village(cur, actor, graph, data):
     name = required_text(data, "name", "Village name")
     state = required_text(data, "state", "State")
     same = [v for v in graph.villages.values() if same_place(v["name"], name)]
     if same:
-        return jsonify(id=same[0]["id"], existing=True)
+        return same[0]["id"], False
     district = str(data.get("district") or "").strip()
     if len(district) > 200:
         raise RuleError("District is longer than 200 characters")
     extra = {"district": district or None, "state": state}
     vid = naming.slug(name, set(graph.villages), fallback="village")
-    cur = conn().cursor()
     db.insert_rows(cur, "villages", [dict(extra, id=vid, name=name)])
     log(cur, actor, None, "village_create", None, dict(extra, id=vid, name=name))
-    conn().commit()
-    return jsonify(id=vid), 201
+    return vid, True
+
+
+@app.post("/me/family")
+def create_own_family():
+    actor, graph, access = context()
+    if is_guest(actor):
+        raise ApiError(403, "A guest cannot start a family tree")
+    if graph.home_family(actor) is not None:
+        raise RuleError("You are already in the %s family tree" % graph.families[graph.home_family(actor)]["name"])
+    cur = conn().cursor()
+    vid, _ = find_or_add_village(cur, actor, graph, body())
+    cur.execute("SELECT name FROM villages WHERE id=%s", (vid,))
+    name = cur.fetchone()["name"]
+    family_id = naming.slug(name, set(graph.families), fallback="family")
+    db.insert_rows(cur, "families", [{"id": family_id, "village_id": vid, "name": name}])
+    log(cur, actor, None, "family_create", None, {"family": family_id, "name": name, "village": vid})
+    change = {"family_id": family_id, "origin_village_id": vid}
+    cur.execute("UPDATE people SET family_id=%s, origin_village_id=%s, updated_by=%s WHERE id=%s",
+                (family_id, vid, actor, actor))
+    log(cur, actor, actor, "update", {k: graph.people[actor].get(k) for k in change}, change)
+    give_family_admin(cur, actor, actor, family_id)
+    commit_checked(cur)
+    return jsonify(family_id=family_id), 201
 
 
 def village_for_global(vid):

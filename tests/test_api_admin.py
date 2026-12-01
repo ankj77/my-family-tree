@@ -363,9 +363,37 @@ class TestGuests(ApiCase):
 class TestRoleMigration(ApiCase):
     def test_logins_without_a_role_become_family_admins(self):
         from db.migrate_roles import migrate
-        self.assertEqual(migrate(self.conn.cursor()), (0, 2))
+        self.assertEqual(migrate(self.conn.cursor()), (0, 2, 0))
         rows = self.query("SELECT person_id, scope, scope_id FROM role_grants WHERE person_id IN ('amit', 'rashmi', 'bash') "
                           "ORDER BY person_id")
         self.assertEqual([(r["person_id"], r["scope"], r["scope_id"]) for r in rows],
                          [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "pugthala")])
-        self.assertEqual(migrate(self.conn.cursor()), (0, 0))
+        self.assertEqual(migrate(self.conn.cursor()), (0, 0, 0))
+
+
+class TestOwnVillage(ApiCase):
+    def test_husband_of_a_daughter_starts_his_own_village(self):
+        self.login("mohan")
+        made = self.post("/accounts", {"person_id": "vikram"}).get_json()
+        self.post("/logout")
+        self.assertEqual(self.post("/login", {"username": made["username"], "password": made["password"]}).status_code, 200)
+        me = self.get("/me").get_json()
+        self.assertIsNone(me["home_family"])
+        self.assertEqual(me["roles"], [])
+        r = self.post("/me/family", {"name": "kakroi", "state": "Haryana"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        self.assertEqual(r.get_json()["family_id"], "kakroi")
+        me = self.get("/me").get_json()
+        self.assertEqual(me["home_family"], "kakroi")
+        self.assertEqual([(g["scope"], g["scope_id"]) for g in me["roles"]], [("family", "kakroi")])
+        self.assertEqual(self.post("/me/family", {"name": "Other", "state": "Haryana"}).status_code, 409)
+
+    def test_wrong_role_on_husband_with_no_family_is_taken_back(self):
+        from db.migrate_roles import migrate
+        with self.conn.cursor() as cur:
+            cur.execute("INSERT INTO accounts (person_id, username, password_hash) VALUES ('vikram', 'vikram', 'x')")
+            cur.execute("INSERT INTO role_grants (person_id, scope, scope_id) VALUES ('vikram', 'family', 'bakheta')")
+            cur.execute("INSERT INTO change_log (actor_id, person_id, action) VALUES ('system', 'vikram', 'role_grant')")
+        self.conn.commit()
+        self.assertEqual(migrate(self.conn.cursor())[2], 1)
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='vikram'")[0]["n"], 0)

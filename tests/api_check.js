@@ -87,3 +87,7 @@ assert.deepStrictEqual(other, [
 assert.strictEqual(api.who({ relation: 'son of Vijay · husband of Ridhi', village: 'Bakheta' }), 'son of Vijay · husband of Ridhi · Bakheta');
 assert.strictEqual(api.who({ relation: '', village: null }), 'Village not recorded');
 assert.strictEqual(api.linkTreeUrl('a b', 'c'), '?la=a%20b&lb=c');
+assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: null }, null), true);
+assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: null }, 'bakheta'), false);
+assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: 'bakheta' }, null), false);
+assert.strictEqual(api.needsOwnVillage({ guest: true, home_family: null }, null), false);

@@ -12,6 +12,13 @@ def migrate(cur):
     cur.execute("DELETE FROM role_grants WHERE scope='branch'")
     removed = cur.rowcount
     graph, grants = db.load_graph(cur)
+    taken_back = 0
+    for pid in sorted(graph.account_ids):
+        if graph.home_family(pid) is None:
+            cur.execute("DELETE FROM role_grants WHERE person_id=%s AND scope='family' AND person_id IN "
+                        "(SELECT person_id FROM change_log WHERE actor_id='system' AND action='role_grant')", (pid,))
+            taken_back += cur.rowcount
+    graph, grants = db.load_graph(cur)
     holders = {g["person_id"] for g in grants}
     added = 0
     for pid in sorted(graph.account_ids - holders):
@@ -23,12 +30,13 @@ def migrate(cur):
             added += 1
     cur.connection.commit()
     cur.execute("ALTER TABLE role_grants MODIFY scope ENUM('global','family','reader') NOT NULL")
-    return removed, added
+    return removed, added, taken_back
 
 
 def main() -> int:
-    removed, added = migrate(db.connect().cursor())
-    print("removed %d node admin roles; made %d logins family admin" % (removed, added))
+    removed, added, taken_back = migrate(db.connect().cursor())
+    print("removed %d node admin roles; made %d logins family admin; took back %d roles from logins "
+          "with no family" % (removed, added, taken_back))
     return 0
 
 

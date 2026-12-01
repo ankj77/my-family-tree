@@ -43,7 +43,12 @@ class Access:
         return family_id in self.readable_families()
 
     def can_read_person(self, pid: str) -> bool:
-        return self.reads_everything() or self.graph.home_family(pid) in self.readable_families()
+        if self.reads_everything():
+            return True
+        family = self.graph.home_family(pid)
+        if family is None and pid in self.graph.spouse:
+            family = self.graph.home_family(self.graph.spouse[pid])
+        return family in self.readable_families()
 
     def rank_of(self, pid: str) -> int:
         return max([RANK[g["scope"]] for g in self.grants if g["person_id"] == pid] or [0])

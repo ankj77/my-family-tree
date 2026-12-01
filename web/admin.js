@@ -124,8 +124,7 @@
               ? '<button type="button" data-rename="' + id + '">Change username</button>' +
                 (own ? '' : ' <button type="button" data-reset="' + id + '">Reset password</button> ' +
                   '<button type="button" data-remove="' + id + '">Remove login</button>')
-              : '<button type="button" data-create="' + id + '">Create login</button> ' +
-                '<button type="button" data-temp="' + id + '">Temporary login</button>';
+              : '<button type="button" data-create="' + id + '">Create login</button>';
             var key = [a.name, a.name_hi, a.relation, a.username].filter(Boolean).join(' ').toLowerCase();
             return '<tr data-search="' + esc(key) + '"><td>' + esc(a.name || a.name_hi) +
               (a.relation ? ' <span class="relation">(' + esc(a.relation) + ')</span>' : '') + '</td><td>' +
@@ -341,21 +340,6 @@
       '<button type="submit">Save</button> <button type="button" data-cancel>Cancel</button></form></td>';
   }
 
-  function startTemp(button, id) {
-    var cell = button.closest('td');
-    cell.innerHTML = '<form data-form="temp" data-id="' + esc(id) + '" class="temp-form">' +
-      '<label class="relation">Lasts for ' + minutesField() + '</label>' +
-      '<button type="submit">Create</button> <button type="button" data-cancel>Cancel</button></form>';
-    cell.querySelector('select').focus();
-  }
-
-  admin.tempLogin = function (id, v) {
-    var out = admin.timedLogin(v);
-    out.person_id = id;
-    out.temporary = true;
-    return out;
-  };
-
   function onClick(e) {
     var b = e.target.closest('button');
     if (!b) return;
@@ -368,7 +352,6 @@
     else if ((id = b.getAttribute('data-rename'))) startRename(b, id);
     else if ((id = b.getAttribute('data-create'))) done(api().call('POST', '/accounts', { person_id: id }), showSecret, b);
     else if ((id = b.getAttribute('data-reset'))) done(api().call('POST', '/accounts/' + encodeURIComponent(id) + '/password', {}), showSecret, b);
-    else if ((id = b.getAttribute('data-temp'))) startTemp(b, id);
     else if (b.hasAttribute('data-cancel')) open(state.tab);
     else if ((id = b.getAttribute('data-guest-remove')) && armed(b)) done(api().call('DELETE', '/guests/' + encodeURIComponent(id)), null, b);
     else if ((id = b.getAttribute('data-remove')) && armed(b)) done(api().call('DELETE', '/accounts/' + encodeURIComponent(id)), null, b);
@@ -387,11 +370,6 @@
     var request;
     if (kind === 'guest') {
       done(api().call('POST', '/guests', admin.guestLogin(v)), showSecret, form.querySelector('button[type=submit]'));
-      return;
-    }
-    if (kind === 'temp') {
-      done(api().call('POST', '/accounts', admin.tempLogin(form.getAttribute('data-id'), v)), showSecret,
-        form.querySelector('button[type=submit]'));
       return;
     }
     if (kind === 'rename') {
