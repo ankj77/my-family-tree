@@ -1150,7 +1150,8 @@ def create_family():
     if not access.is_global:
         raise ApiError(403, "Only a global admin can start a new village tree")
     data = body()
-    root = clean_person_fields(graph, {"name": data.get("root_name"), "gender": "male"}, rules.EDIT_FIELDS)
+    root = clean_person_fields(graph, {"name": data.get("root_name"), "gender": "male", "life": "deceased"},
+                               rules.EDIT_FIELDS)
     if not root.get("name"):
         raise RuleError("Enter the name of the eldest ancestor")
     cur = conn().cursor()

@@ -430,3 +430,4 @@ class TestNewVillageTree(ApiCase):
         self.assertEqual((tree["tree"]["id"], tree["tree"]["name"]), (made["root_id"], "Lala Ji"))
         self.assertEqual(tree["family"]["village"], "Sonipat")
         self.assertEqual(tree["family"]["nickname"], "Lala ji wale")
+        self.assertEqual(tree["tree"]["life"], "deceased")
