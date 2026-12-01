@@ -2,7 +2,7 @@ from typing import List, Optional
 
 from family_tree.graph import Graph
 
-RANK = {"reader": 0, "family": 2, "global": 3}
+RANK = {"viewer": 0, "reader": 0, "family": 2, "global": 3}
 
 
 class Access:
@@ -31,7 +31,8 @@ class Access:
         if self.guest is not None:
             return {self.guest["family_id"]} & set(self.graph.families)
         own = {self.graph.home_family(self.actor_id)} if self.actor_id in self.graph.people else set()
-        found = own | self.admin_families()
+        viewed = {g["scope_id"] for g in self.mine if g["scope"] == "viewer"}
+        found = own | self.admin_families() | viewed
         return found & set(self.graph.families)
 
     def can_read_family(self, family_id: str) -> bool:
@@ -74,4 +75,4 @@ class Access:
     def can_grant(self, scope: str, scope_id: str) -> bool:
         if scope == "family":
             return self.is_global or scope_id in self.admin_families()
-        return scope in ("global", "reader") and self.is_global
+        return scope in ("global", "reader", "viewer") and self.is_global

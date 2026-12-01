@@ -29,7 +29,7 @@ def migrate(cur):
                         "'role_grant', %s)", (pid, json.dumps({"scope": "family", "scope_id": family_id})))
             added += 1
     cur.connection.commit()
-    cur.execute("ALTER TABLE role_grants MODIFY scope ENUM('global','family','reader') NOT NULL")
+    cur.execute("ALTER TABLE role_grants MODIFY scope ENUM('global','family','reader','viewer') NOT NULL")
     return removed, added, taken_back
 
 

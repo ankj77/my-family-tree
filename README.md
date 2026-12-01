@@ -45,8 +45,9 @@ API runs on Vercel in Singapore (sin1) next to TiDB Cloud in Singapore (ap-south
 - Four roles. Global admin: sees and edits everything. Global reader: sees every family, edits nothing.
   Family admin: edits their own family and the wives married into it; deletes wait for a global admin.
   Family reader: sees only their own family, edits nothing.
-- Everyone sees only their own family, plus any family they are admin of. A wife's own family is her
-  husband's; her birth family's admins can still edit her. A husband of a family's daughter has no
+- Everyone sees only their own family, plus any family they are admin of. A married woman's own family is
+  her birth family (her husband's only if her birth family is not recorded); admins of either family
+  can edit her. A husband of a family's daughter has no
   family until he enters his own village.
 - A new login starts as Family admin of the person's own family. Remove that role on the Roles tab to
   make them a Family reader.

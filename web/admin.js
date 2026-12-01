@@ -1,7 +1,7 @@
 (function (admin) {
   var TABS = [['accounts', 'Accounts'], ['roles', 'Roles'], ['deletes', 'Pending deletes'],
     ['families', 'Villages & families'], ['log', 'Change log']];
-  var ROLE = { global: 'Global admin', family: 'Family admin', reader: 'Global reader' };
+  var ROLE = { global: 'Global admin', family: 'Family admin', viewer: 'Can also view', reader: 'Global reader' };
   var state = {};
   var main;
 
@@ -143,7 +143,7 @@
       return api().call('GET', '/role-grants').then(function (list) {
         var holders = state.people.filter(function (p) { return p.has_account; }).map(function (p) { return [p.id, label(p)]; });
         var scopes = state.me.is_global
-          ? [['family', ROLE.family], ['reader', ROLE.reader], ['global', ROLE.global]]
+          ? [['viewer', ROLE.viewer], ['family', ROLE.family], ['reader', ROLE.reader], ['global', ROLE.global]]
           : [['family', ROLE.family]];
         return table(['Person', 'Role', 'Covers', ''], list.map(function (g) {
           return '<tr><td>' + esc(g.person) + '</td><td>' + esc(ROLE[g.scope]) + '</td><td>' + esc(g.scope_name) +
@@ -152,7 +152,7 @@
           '<h3>Give a role</h3><form data-form="grant" class="admin-form">' +
           select('person_id', 'Person (must have a login)', holders) +
           select('scope', 'Role', scopes) +
-          select('family_id', 'Family (for family admin)', familyOptions()) +
+          select('family_id', 'Family (for can also view / family admin)', familyOptions()) +
           '<button type="submit">Give role</button></form>';
       });
     },
@@ -388,7 +388,7 @@
     } else if (kind === 'grant') {
       request = api().call('POST', '/role-grants', {
         person_id: v.person_id, scope: v.scope,
-        scope_id: v.scope === 'family' ? v.family_id : ''
+        scope_id: v.scope === 'family' || v.scope === 'viewer' ? v.family_id : ''
       });
     } else if (kind === 'nickname') {
       request = api().call('PATCH', '/families/' + encodeURIComponent(v.family_id), { nickname: v.nickname || null });

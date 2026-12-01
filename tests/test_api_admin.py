@@ -367,7 +367,7 @@ class TestRoleMigration(ApiCase):
         rows = self.query("SELECT person_id, scope, scope_id FROM role_grants WHERE person_id IN ('amit', 'rashmi', 'bash') "
                           "ORDER BY person_id")
         self.assertEqual([(r["person_id"], r["scope"], r["scope_id"]) for r in rows],
-                         [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "bakheta")])
+                         [("amit", "family", "bakheta"), ("bash", "family", "pugthala"), ("rashmi", "family", "pugthala")])
         self.assertEqual(migrate(self.conn.cursor()), (0, 0, 0))
 
 
@@ -397,3 +397,19 @@ class TestOwnVillage(ApiCase):
         self.conn.commit()
         self.assertEqual(migrate(self.conn.cursor())[2], 1)
         self.assertEqual(self.query("SELECT COUNT(*) AS n FROM role_grants WHERE person_id='vikram'")[0]["n"], 0)
+
+
+class TestCanAlsoView(ApiCase):
+    def test_global_admin_lets_a_reader_view_one_more_family(self):
+        self.login("amit")
+        self.assertEqual(self.get("/families/pugthala/tree").status_code, 403)
+        self.post("/logout")
+        self.login("mohan")
+        r = self.post("/role-grants", {"person_id": "amit", "scope": "viewer", "scope_id": "pugthala"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        roles = {a["person_id"]: a["roles"] for a in self.get("/accounts").get_json()}
+        self.assertEqual(roles["amit"], ["Can also view (Pugthala · Bash)"])
+        self.post("/logout")
+        self.login("amit")
+        self.assertEqual(self.get("/families/pugthala/tree").status_code, 200)
+        self.assertEqual(self.post("/villages", {"name": "X", "state": "Haryana"}).status_code, 403)

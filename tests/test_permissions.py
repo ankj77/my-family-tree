@@ -78,9 +78,9 @@ class TestAccess(unittest.TestCase):
         grants_with_family = SAMPLE_GRANTS + [{"id": 9, "person_id": "rashmi", "scope": "family", "scope_id": "bakheta"}]
         self.assertTrue(self.access("mohan", grants_with_family).can_manage_account("rashmi"))
 
-    def test_family_reader_reads_only_own_family_and_a_wife_owns_her_husbands(self):
+    def test_everyone_reads_only_one_own_family(self):
         self.assertEqual(self.access("amit").readable_families(), {"bakheta"})
-        self.assertEqual(self.access("rashmi").readable_families(), {"bakheta"})
+        self.assertEqual(self.access("rashmi").readable_families(), {"pugthala"})
         self.assertEqual(self.access("jagdish").readable_families(), {"bakheta"})
         self.assertEqual(self.access("bash").readable_families(), {"pugthala"})
         self.assertEqual(self.access("sita").readable_families(), {"bakheta"})
@@ -104,3 +104,11 @@ class TestAccess(unittest.TestCase):
         self.assertFalse(family_guest.can_read_person("amit"))
         everything = Access(self.g, SAMPLE_GRANTS, "guest:g2", {"scope": "reader", "family_id": None})
         self.assertEqual(everything.readable_families(), {"bakheta", "pugthala"})
+
+    def test_can_also_view_adds_one_family_without_edit_rights(self):
+        grants = SAMPLE_GRANTS + [{"id": 9, "person_id": "amit", "scope": "viewer", "scope_id": "pugthala"}]
+        a = self.access("amit", grants)
+        self.assertEqual(a.readable_families(), {"bakheta", "pugthala"})
+        self.assertFalse(a.can_edit("bash"))
+        self.assertTrue(self.access("mohan").can_grant("viewer", "pugthala"))
+        self.assertFalse(self.access("bash").can_grant("viewer", "pugthala"))

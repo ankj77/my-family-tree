@@ -28,7 +28,7 @@ class TestViewing(ApiCase):
         self.assertEqual(villages[2]["families"], [])
         people = self.get("/people").get_json()
         self.assertEqual(sorted(p["id"] for p in people),
-                         ["amit", "jagdish", "mohan", "neha", "ram", "rashmi", "sita", "vikram"])
+                         ["amit", "jagdish", "mohan", "neha", "ram", "sita", "vikram"])
         self.assertEqual(self.get("/families/pugthala/tree").status_code, 403)
         self.assertTrue(next(p for p in people if p["id"] == "amit")["has_account"])
 

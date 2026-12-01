@@ -117,7 +117,7 @@ def drop_empty_families(cur):
     cur.execute("SELECT f.id, f.name, f.village_id FROM families f LEFT JOIN people p ON p.family_id = f.id "
                 "WHERE p.id IS NULL")
     for family in cur.fetchall():
-        cur.execute("DELETE FROM role_grants WHERE scope='family' AND scope_id=%s", (family["id"],))
+        cur.execute("DELETE FROM role_grants WHERE scope IN ('family', 'viewer') AND scope_id=%s", (family["id"],))
         cur.execute("DELETE FROM families WHERE id=%s", (family["id"],))
         log(cur, "system", None, "family_remove", family, None)
 
@@ -1023,17 +1023,18 @@ def family_label(graph, family_id):
     return "%s · %s" % (family["name"], label)
 
 
-ROLE_NAMES = {"global": "Global admin", "family": "Family admin", "reader": "Global reader"}
+ROLE_NAMES = {"global": "Global admin", "family": "Family admin", "reader": "Global reader",
+              "viewer": "Can also view"}
 
 
 def role_text(graph, grant):
-    if grant["scope"] == "family":
-        return "%s (%s)" % (ROLE_NAMES["family"], scope_name(graph, grant))
+    if grant["scope"] in ("family", "viewer"):
+        return "%s (%s)" % (ROLE_NAMES[grant["scope"]], scope_name(graph, grant))
     return ROLE_NAMES[grant["scope"]]
 
 
 def scope_name(graph, grant):
-    if grant["scope"] == "family":
+    if grant["scope"] in ("family", "viewer"):
         return family_label(graph, grant["scope_id"])
     if grant["scope"] == "reader":
         return "All families (read only)"
@@ -1058,12 +1059,12 @@ def create_grant():
     pid, scope = data.get("person_id"), data.get("scope")
     scope_id = "" if scope in ("global", "reader") else str(data.get("scope_id") or "")
     if scope not in RANK:
-        raise RuleError("scope must be global, family or reader")
+        raise RuleError("scope must be global, family, viewer or reader")
     if pid not in graph.people:
         raise ApiError(404, "No such person")
     if pid not in graph.account_ids:
         raise RuleError("%s needs a login before getting a role" % name_of(graph, pid))
-    if scope == "family" and scope_id not in graph.families:
+    if scope in ("family", "viewer") and scope_id not in graph.families:
         raise ApiError(404, "No such family")
     if not access.can_manage_account(pid):
         raise ApiError(403, "You cannot give roles to %s" % name_of(graph, pid))
@@ -1114,7 +1115,7 @@ def same_place(a, b):
 @app.post("/villages")
 def create_village():
     actor, graph, access = context()
-    if not any(g["scope"] != "reader" for g in access.mine):
+    if not any(g["scope"] in ("global", "family") for g in access.mine):
         raise ApiError(403, "Only people who can edit the tree can add villages")
     vid, made = find_or_add_village(conn().cursor(), actor, graph, body())
     if not made:

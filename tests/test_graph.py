@@ -31,11 +31,11 @@ class TestGraph(unittest.TestCase):
 
     def test_home_family_falls_back_to_spouse(self):
         self.assertEqual(self.g.home_family("sita"), "bakheta")
-        self.assertEqual(self.g.home_family("rashmi"), "bakheta")
+        self.assertEqual(self.g.home_family("rashmi"), "pugthala")
         self.assertEqual(self.g.families_of("rashmi"), {"bakheta", "pugthala"})
         self.assertIsNone(self.g.village_of("vikram"))
         self.assertEqual(self.g.families_of("vikram"), {"bakheta"})
-        self.assertEqual(self.g.village_of("rashmi"), "bakheta")
+        self.assertEqual(self.g.village_of("rashmi"), "pugthala")
 
     def test_unknown_branch_root_is_empty(self):
         self.assertEqual(self.g.branch("nobody"), set())
