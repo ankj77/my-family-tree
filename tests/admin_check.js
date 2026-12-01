@@ -26,3 +26,8 @@ assert.strictEqual(admin.roleList({ username: null, roles: [] }), '—');
 assert.strictEqual(admin.roleList({ username: 'amit', roles: [] }), 'Family reader');
 assert.strictEqual(admin.roleList({ username: 'mohan', roles: ['Global admin', 'Family admin (Ram)'] }), 'Global admin, Family admin (Ram)');
 console.log('admin_check ok');
+var options = [['bakheta', 'Bakheta'], ['pugthala', 'Pugthala']];
+assert.deepStrictEqual(admin.nameableFamilies({ is_global: true, roles: [] }, options), options);
+assert.deepStrictEqual(admin.nameableFamilies({ is_global: false, roles: [{ scope: 'family', scope_id: 'pugthala' }] }, options),
+  [['pugthala', 'Pugthala']]);
+assert.deepStrictEqual(admin.nameableFamilies({ is_global: false, roles: [] }, options), []);

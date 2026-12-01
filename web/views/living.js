@@ -157,7 +157,7 @@ FT.views.living = {
   },
 
   shortName: function (p) {
-    var full = FT.label(p)[0] || '';
+    var full = FT.shownName(p) || '';
     return full.length > 26 ? full.slice(0, 25) + '…' : full;
   },
 

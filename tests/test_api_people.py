@@ -347,6 +347,21 @@ class TestKnownAs(ApiCase):
     def bakheta(self):
         return self.get("/villages").get_json()[0]["families"][0]
 
+    def test_nickname_is_saved_apart_from_the_known_person(self):
+        self.login("jagdish")
+        family = self.get("/families/bakheta/tree").get_json()["family"]
+        self.assertEqual((family["can_name"], family["known_name"], family["nickname"]), (True, None, None))
+        self.assertEqual(self.patch("/families/bakheta", {"known_as_id": "jagdish"}).status_code, 200)
+        self.assertEqual(self.patch("/families/bakheta", {"nickname": "  Vakil   sahab wale "}).status_code, 200)
+        self.assertEqual((self.bakheta()["known_name"], self.bakheta()["nickname"]), ("Jagdish", "Vakil sahab wale"))
+        self.assertEqual(self.patch("/families/bakheta", {"nickname": "x" * 101}).status_code, 409)
+        self.assertEqual(self.patch("/families/bakheta", {"nickname": ""}).status_code, 200)
+        self.assertIsNone(self.bakheta()["nickname"])
+        self.post("/logout")
+        self.login("amit")
+        self.assertFalse(self.get("/families/bakheta/tree").get_json()["family"]["can_name"])
+        self.assertEqual(self.patch("/families/bakheta", {"nickname": "X"}).status_code, 403)
+
     def test_global_admin_names_the_tree_after_someone_born_in_it(self):
         self.login("mohan")
         self.assertIsNone(self.bakheta()["known_name"])

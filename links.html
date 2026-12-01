@@ -208,6 +208,13 @@
   .pc-value{font-size:12.5px;fill:var(--ink);pointer-events:none;}
   .pc-icon-bg{opacity:.28;pointer-events:none;}
   .pc-icon-fg{opacity:.95;pointer-events:none;}
+  #name-prompt{flex:1 0 100%;padding:10px 12px;background:var(--card);border-left:4px solid var(--hl);font-size:14px;}
+  #name-prompt[hidden]{display:none;}
+  #name-prompt p{margin:0 0 8px;}
+  #name-prompt form{display:flex;flex-wrap:wrap;gap:8px;}
+  #name-prompt input{flex:1 1 12em;min-height:40px;padding:6px 8px;border:1px solid var(--edge);font-size:15px;font-family:var(--font);}
+  #name-prompt button{min-height:40px;padding:0 16px;border:0;background:var(--hl);color:#fff;font-size:15px;cursor:pointer;font-family:var(--font);}
+  #name-prompt .form-msg{margin:6px 0 0;color:var(--warn);}
   #picks{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
     padding-top:2px;}
   #picks:empty{display:none;}
@@ -543,7 +550,9 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   }
 
   api.familyName = function (family) {
-    return family.known_name || family.root_name || family.name;
+    if (family.nickname) return family.nickname;
+    if (family.known_name) return '\u2605 ' + family.known_name;
+    return family.root_name || family.name;
   };
 
   api.treeLabel = function (village, family) {
@@ -754,9 +763,13 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     menuItem('Log out', function () {
       api.call('POST', '/logout', {}).then(function () { location.reload(); }, function () { location.reload(); });
     });
+    var user = document.createElement('p');
+    user.className = 'menu-version';
+    user.textContent = 'Username: ' + me.username;
+    document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.12.1';
+    version.textContent = 'Version 1.13.0';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -850,6 +863,24 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     form.elements.name.focus();
   }
 
+  api.needsNamePrompt = function (family) {
+    return !!(family && family.can_name && !family.known_name && !family.nickname);
+  };
+
+  function namePrompt(family) {
+    if (!api.needsNamePrompt(family)) return;
+    var box = document.getElementById('name-prompt');
+    box.hidden = false;
+    box.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nickname = box.querySelector('input').value.trim();
+      if (!nickname) return;
+      api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: nickname }).then(function () {
+        location.reload();
+      }, function (err) { box.querySelector('.form-msg').textContent = err.message; });
+    });
+  }
+
   api.start = function () {
     api.root = api.base(location.hostname);
     wireLogin();
@@ -871,6 +902,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
         FT.boot(data);
         FT.init();
         familySwitcher(api.villages, api.familyId);
+        namePrompt(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };
         if (me.login_ends) countDown(me);

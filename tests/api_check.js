@@ -38,7 +38,7 @@ assert.ok(api.hindiUrl('Ram Krishan').indexOf('text=Ram%20Krishan') > 0);
 assert.strictEqual(api.treeLabel({ name: 'Pathri' }, { name: 'Jain', root_name: 'Ram Lal' }), 'Pathri · Ram Lal');
 assert.strictEqual(api.treeLabel({ name: 'Pathri' }, { name: 'Jain', root_name: null }), 'Pathri · Jain');
 assert.strictEqual(api.treeLabel({ name: 'Pathri' }, { name: 'Jain', root_name: 'Ram Lal', known_name: 'Kanwar Sen' }),
-  'Pathri · Kanwar Sen');
+  'Pathri · \u2605 Kanwar Sen');
 assert.strictEqual(api.treeLabelHtml({ name: 'A<b>' }, { name: 'X', root_name: 'Ram' }), '<b>A&lt;b&gt;</b> · Ram');
 assert.strictEqual(api.timeLeft('2026-10-09T10:04:32', Date.UTC(2026, 9, 9, 10, 0, 0)), '4:32 left');
 assert.strictEqual(api.timeLeft('2026-10-09T09:00:00', Date.UTC(2026, 9, 9, 10, 0, 0)), '');
@@ -91,3 +91,9 @@ assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: null }, null
 assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: null }, 'bakheta'), false);
 assert.strictEqual(api.needsOwnVillage({ guest: false, home_family: 'bakheta' }, null), false);
 assert.strictEqual(api.needsOwnVillage({ guest: true, home_family: null }, null), false);
+assert.strictEqual(api.familyName({ name: 'Bakheta', root_name: 'Ram', known_name: null, nickname: null }), 'Ram');
+assert.strictEqual(api.familyName({ name: 'Bakheta', root_name: 'Ram', known_name: 'Seth Das', nickname: null }), '★ Seth Das');
+assert.strictEqual(api.familyName({ name: 'Bakheta', root_name: 'Ram', known_name: 'Seth Das', nickname: 'Vakil sahab wale' }), 'Vakil sahab wale');
+assert.strictEqual(api.needsNamePrompt({ can_name: true, known_name: null, nickname: null }), true);
+assert.strictEqual(api.needsNamePrompt({ can_name: true, known_name: 'Seth Das', nickname: null }), false);
+assert.strictEqual(api.needsNamePrompt({ can_name: false, known_name: null, nickname: null }), false);

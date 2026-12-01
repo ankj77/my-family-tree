@@ -161,7 +161,9 @@
   }
 
   api.familyName = function (family) {
-    return family.known_name || family.root_name || family.name;
+    if (family.nickname) return family.nickname;
+    if (family.known_name) return '\u2605 ' + family.known_name;
+    return family.root_name || family.name;
   };
 
   api.treeLabel = function (village, family) {
@@ -372,6 +374,10 @@
     menuItem('Log out', function () {
       api.call('POST', '/logout', {}).then(function () { location.reload(); }, function () { location.reload(); });
     });
+    var user = document.createElement('p');
+    user.className = 'menu-version';
+    user.textContent = 'Username: ' + me.username;
+    document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
     version.textContent = 'Version __VERSION__';
@@ -468,6 +474,24 @@
     form.elements.name.focus();
   }
 
+  api.needsNamePrompt = function (family) {
+    return !!(family && family.can_name && !family.known_name && !family.nickname);
+  };
+
+  function namePrompt(family) {
+    if (!api.needsNamePrompt(family)) return;
+    var box = document.getElementById('name-prompt');
+    box.hidden = false;
+    box.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nickname = box.querySelector('input').value.trim();
+      if (!nickname) return;
+      api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: nickname }).then(function () {
+        location.reload();
+      }, function (err) { box.querySelector('.form-msg').textContent = err.message; });
+    });
+  }
+
   api.start = function () {
     api.root = api.base(location.hostname);
     wireLogin();
@@ -489,6 +513,7 @@
         FT.boot(data);
         FT.init();
         familySwitcher(api.villages, api.familyId);
+        namePrompt(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };
         if (me.login_ends) countDown(me);

@@ -214,6 +214,10 @@ FT.boot = function (data) {
     return '';
   };
 
+  FT.shownName = function (p) {
+    return (p.names_tree ? '\u2605 ' : '') + FT.label(p)[0];
+  };
+
   FT.label = function (p) {
     return FT.state.lang === 'hi'
       ? [p.name_hi || p.name || p.id]
@@ -528,7 +532,7 @@ FT.boot = function (data) {
     }
     var placeholder = unfilled ? FT.placeholderName(owner, p.gender) : null;
     var name = el('text', { 'class': 'card-name', x: textX, y: 21 }, g);
-    name.textContent = placeholder ? placeholder[0] : FT.label(p)[0];
+    name.textContent = placeholder ? placeholder[0] : FT.shownName(p);
     fitText(name, FT.CARD_W - textX - 10);
     var meta = placeholder
       ? { text: placeholder[1] || '', dot: false }
@@ -678,7 +682,7 @@ FT.boot = function (data) {
     var title = el('text', {
       'class': p.gender ? 'pc-name on-band' : 'pc-name', x: FT.CARD_W / 2, y: 26, 'text-anchor': 'middle'
     }, g);
-    title.textContent = FT.label(p)[0];
+    title.textContent = FT.shownName(p);
     fitText(title, FT.CARD_W - (p.gender ? 140 : 84));
     if (p.gender) {
       el('circle', { 'class': 'pc-icon-plate', cx: 22, cy: 18, r: 14 }, g);

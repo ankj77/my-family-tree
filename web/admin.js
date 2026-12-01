@@ -26,6 +26,11 @@
     return account.roles.length ? account.roles.join(', ') : 'Family reader';
   };
 
+  admin.nameableFamilies = function (me, options) {
+    var mine = me.roles.filter(function (r) { return r.scope === 'family'; }).map(function (r) { return r.scope_id; });
+    return options.filter(function (o) { return me.is_global || mine.indexOf(o[0]) >= 0; });
+  };
+
   admin.villageTitle = function (v) {
     var where = [v.district && 'District ' + v.district, v.state && 'State ' + v.state].filter(Boolean).join(' · ');
     return where ? v.name + ' — ' + where : v.name;
@@ -163,7 +168,13 @@
           '</td><td>' + esc(v.state || '—') + '</td><td>' + trees + '</td><td>' + esc(v.people_from) + '</td><td>' +
           buttons + '</td></tr>';
       });
-      var html = table(['Village', 'District', 'State', 'Family trees (starts at)', 'People from here', ''], rows);
+      var html = table(['Village', 'District', 'State', 'Family trees (known as)', 'People from here', ''], rows);
+      var mine = admin.nameableFamilies(state.me, familyOptions());
+      if (mine.length) {
+        html += '<h3>Family nickname</h3><form data-form="nickname" class="admin-form">' +
+          select('family_id', 'Family', mine) + text('nickname', 'Nickname, e.g. Vakil sahab wale (empty to remove)') +
+          '<button type="submit">Save nickname</button></form>';
+      }
       if (global) {
         html += '<h3>Add a village</h3><form data-form="village" class="admin-form">' +
           text('name', 'Village name', true) + text('district', 'District (optional)') + text('state', 'State', true) +
@@ -379,6 +390,8 @@
         person_id: v.person_id, scope: v.scope,
         scope_id: v.scope === 'family' ? v.family_id : ''
       });
+    } else if (kind === 'nickname') {
+      request = api().call('PATCH', '/families/' + encodeURIComponent(v.family_id), { nickname: v.nickname || null });
     } else if (kind === 'village') {
       request = api().call('POST', '/villages', { name: v.name, district: v.district || null, state: v.state || null });
     } else if (kind === 'village-edit') {

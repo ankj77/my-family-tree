@@ -112,7 +112,7 @@ async function loggedInBoots() {
   assert.deepStrictEqual(names('ab'), ['Bal Pabana']);
   assert.strictEqual(elements.who.textContent, 'Asha · Family reader');
   assert.strictEqual(elements.avatar.textContent, 'A');
-  assert.deepStrictEqual(menuLabels(), ['Change password', 'Links', 'Log out', 'Version __VERSION__']);
+  assert.deepStrictEqual(menuLabels(), ['Change password', 'Links', 'Log out', 'Username: asha', 'Version __VERSION__']);
   assert.ok(elements.login.classList.contains('hidden'));
   assert.deepStrictEqual(opened, ['branch:gf']);
   assert.strictEqual(store['ft-family'], 'f1');
@@ -123,7 +123,7 @@ async function adminSeesAdminItem() {
   elements = {};
   FT.api.start();
   await settle();
-  assert.deepStrictEqual(menuLabels(), ['Change password', 'Links', 'Admin', 'Log out', 'Version __VERSION__']);
+  assert.deepStrictEqual(menuLabels(), ['Change password', 'Links', 'Admin', 'Log out', 'Username: bhanu', 'Version __VERSION__']);
   assert.strictEqual(elements.who.textContent, 'Bhanu · Global admin');
 }
 

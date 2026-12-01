@@ -301,7 +301,7 @@
         '<p class="sheet-why">' + esc(person.delete_reason) + '</p>';
     }
     var labels = { edit: 'Edit', child: 'Add child', spouse: spouseLabel(person), father: 'Add father',
-      name: 'Show tree as ' + nameOf(person), unname: 'Stop showing tree as ' + nameOf(person), 'delete': 'Delete', request: 'Request delete' };
+      name: '\u2605 Mark as family\'s known person', unname: 'Remove \u2605 known person', 'delete': 'Delete', request: 'Request delete' };
     return '<button type="button" data-act="' + kind + '">' + esc(labels[kind]) + '</button>';
   }
 

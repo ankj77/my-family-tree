@@ -208,6 +208,13 @@
   .pc-value{font-size:12.5px;fill:var(--ink);pointer-events:none;}
   .pc-icon-bg{opacity:.28;pointer-events:none;}
   .pc-icon-fg{opacity:.95;pointer-events:none;}
+  #name-prompt{flex:1 0 100%;padding:10px 12px;background:var(--card);border-left:4px solid var(--hl);font-size:14px;}
+  #name-prompt[hidden]{display:none;}
+  #name-prompt p{margin:0 0 8px;}
+  #name-prompt form{display:flex;flex-wrap:wrap;gap:8px;}
+  #name-prompt input{flex:1 1 12em;min-height:40px;padding:6px 8px;border:1px solid var(--edge);font-size:15px;font-family:var(--font);}
+  #name-prompt button{min-height:40px;padding:0 16px;border:0;background:var(--hl);color:#fff;font-size:15px;cursor:pointer;font-family:var(--font);}
+  #name-prompt .form-msg{margin:6px 0 0;color:var(--warn);}
   #picks{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
     padding-top:2px;}
   #picks:empty{display:none;}
@@ -348,7 +355,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.12.1</p>
+    <p class="login-version">Version 1.13.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -385,6 +392,11 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <p class="search-hint">Search names or villages</p>
   </div>
   <div id="picks"></div>
+  <div id="name-prompt" hidden>
+    <p>Who is this family known by? Tap that person and choose <b>&#9733; Mark as family's known person</b>, or give the family a nickname.</p>
+    <form><input placeholder="Nickname, e.g. Vakil sahab wale" aria-label="Family nickname" maxlength="100"><button type="submit">Save</button></form>
+    <p class="form-msg" role="alert"></p>
+  </div>
   <p class="summary" id="summary"></p>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
@@ -410,7 +422,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       <button id="expand-all" type="button">Expand all</button>
     </div>
   </div>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.12.1</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.13.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -633,6 +645,10 @@ FT.boot = function (data) {
     if (p.life === 'living') return 'Living';
     if (p.life === 'deceased') return 'Deceased';
     return '';
+  };
+
+  FT.shownName = function (p) {
+    return (p.names_tree ? '\u2605 ' : '') + FT.label(p)[0];
   };
 
   FT.label = function (p) {
@@ -949,7 +965,7 @@ FT.boot = function (data) {
     }
     var placeholder = unfilled ? FT.placeholderName(owner, p.gender) : null;
     var name = el('text', { 'class': 'card-name', x: textX, y: 21 }, g);
-    name.textContent = placeholder ? placeholder[0] : FT.label(p)[0];
+    name.textContent = placeholder ? placeholder[0] : FT.shownName(p);
     fitText(name, FT.CARD_W - textX - 10);
     var meta = placeholder
       ? { text: placeholder[1] || '', dot: false }
@@ -1099,7 +1115,7 @@ FT.boot = function (data) {
     var title = el('text', {
       'class': p.gender ? 'pc-name on-band' : 'pc-name', x: FT.CARD_W / 2, y: 26, 'text-anchor': 'middle'
     }, g);
-    title.textContent = FT.label(p)[0];
+    title.textContent = FT.shownName(p);
     fitText(title, FT.CARD_W - (p.gender ? 140 : 84));
     if (p.gender) {
       el('circle', { 'class': 'pc-icon-plate', cx: 22, cy: 18, r: 14 }, g);
@@ -2216,7 +2232,7 @@ FT.views.living = {
   },
 
   shortName: function (p) {
-    var full = FT.label(p)[0] || '';
+    var full = FT.shownName(p) || '';
     return full.length > 26 ? full.slice(0, 25) + '…' : full;
   },
 
@@ -2709,7 +2725,9 @@ FT.views.living = {
   }
 
   api.familyName = function (family) {
-    return family.known_name || family.root_name || family.name;
+    if (family.nickname) return family.nickname;
+    if (family.known_name) return '\u2605 ' + family.known_name;
+    return family.root_name || family.name;
   };
 
   api.treeLabel = function (village, family) {
@@ -2920,9 +2938,13 @@ FT.views.living = {
     menuItem('Log out', function () {
       api.call('POST', '/logout', {}).then(function () { location.reload(); }, function () { location.reload(); });
     });
+    var user = document.createElement('p');
+    user.className = 'menu-version';
+    user.textContent = 'Username: ' + me.username;
+    document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.12.1';
+    version.textContent = 'Version 1.13.0';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -3016,6 +3038,24 @@ FT.views.living = {
     form.elements.name.focus();
   }
 
+  api.needsNamePrompt = function (family) {
+    return !!(family && family.can_name && !family.known_name && !family.nickname);
+  };
+
+  function namePrompt(family) {
+    if (!api.needsNamePrompt(family)) return;
+    var box = document.getElementById('name-prompt');
+    box.hidden = false;
+    box.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nickname = box.querySelector('input').value.trim();
+      if (!nickname) return;
+      api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: nickname }).then(function () {
+        location.reload();
+      }, function (err) { box.querySelector('.form-msg').textContent = err.message; });
+    });
+  }
+
   api.start = function () {
     api.root = api.base(location.hostname);
     wireLogin();
@@ -3037,6 +3077,7 @@ FT.views.living = {
         FT.boot(data);
         FT.init();
         familySwitcher(api.villages, api.familyId);
+        namePrompt(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };
         if (me.login_ends) countDown(me);
@@ -3359,7 +3400,7 @@ FT.views.living = {
         '<p class="sheet-why">' + esc(person.delete_reason) + '</p>';
     }
     var labels = { edit: 'Edit', child: 'Add child', spouse: spouseLabel(person), father: 'Add father',
-      name: 'Show tree as ' + nameOf(person), unname: 'Stop showing tree as ' + nameOf(person), 'delete': 'Delete', request: 'Request delete' };
+      name: '\u2605 Mark as family\'s known person', unname: 'Remove \u2605 known person', 'delete': 'Delete', request: 'Request delete' };
     return '<button type="button" data-act="' + kind + '">' + esc(labels[kind]) + '</button>';
   }
 

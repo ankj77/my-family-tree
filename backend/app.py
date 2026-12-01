@@ -357,7 +357,8 @@ def list_villages():
     for village in graph.villages.values():
         families = [
             {"id": f["id"], "name": f["name"], "root_person_id": graph.roots[f["id"]],
-             "root_name": name_of(graph, graph.roots[f["id"]]), "known_name": known_name(graph, f)}
+             "root_name": name_of(graph, graph.roots[f["id"]]), "known_name": known_name(graph, f),
+             "nickname": f.get("nickname")}
             for f in graph.families.values() if f["village_id"] == village["id"] and f["id"] in readable
         ]
         people_from = sum(1 for row in graph.people.values() if row.get("origin_village_id") == village["id"])
@@ -382,16 +383,29 @@ def update_family(family_id):
         raise ApiError(404, "No such family")
     if not (access.is_global or family_id in access.admin_families()):
         raise ApiError(403, "You cannot rename the %s family tree" % graph.families[family_id]["name"])
-    pid = body().get("known_as_id") or None
-    if pid is not None and graph.people.get(pid, {}).get("family_id") != family_id:
-        raise RuleError("Only someone born in this family can name its tree")
-    before = graph.families[family_id].get("known_as_id")
+    data = body()
+    change = {}
+    if "known_as_id" in data:
+        pid = data["known_as_id"] or None
+        if pid is not None and graph.people.get(pid, {}).get("family_id") != family_id:
+            raise RuleError("Only someone born in this family can be its known person")
+        change["known_as_id"] = pid
+    if "nickname" in data:
+        nickname = " ".join(str(data["nickname"] or "").split()) or None
+        if nickname is not None and len(nickname) > 100:
+            raise RuleError("The nickname is longer than 100 characters")
+        change["nickname"] = nickname
+    if not change:
+        raise RuleError("Send known_as_id or nickname")
+    family = graph.families[family_id]
+    before = {k: family.get(k) for k in change}
     cur = conn().cursor()
-    cur.execute("UPDATE families SET known_as_id=%s WHERE id=%s", (pid, family_id))
-    log(cur, actor, pid or before, "family_known_as", {"family_id": family_id, "known_as_id": before},
-        {"family_id": family_id, "known_as_id": pid})
+    cur.execute("UPDATE families SET %s WHERE id=%%s" % ", ".join("%s=%%s" % k for k in change),
+                list(change.values()) + [family_id])
+    who = change.get("known_as_id") or family.get("known_as_id")
+    log(cur, actor, who, "family_known_as", dict(before, family_id=family_id), dict(change, family_id=family_id))
     conn().commit()
-    return jsonify(id=family_id, known_as_id=pid)
+    return jsonify(dict(change, id=family_id))
 
 
 @app.get("/people")
@@ -530,6 +544,9 @@ def family_tree(family_id):
     cur.execute("SELECT person_id FROM delete_requests WHERE status='pending'")
     pending = {r["person_id"] for r in cur.fetchall()}
     data = views.family_json(graph, family_id, lambda pid: person_extras(graph, access, pending, pid))
+    family = graph.families[family_id]
+    data["family"].update(known_name=known_name(graph, family), nickname=family.get("nickname"),
+                          can_name=access.is_global or family_id in access.admin_families())
     if is_guest(actor):
         for card in [data["tree"]] + data["unlinked"]:
             hide_private(card)
@@ -1001,7 +1018,9 @@ def family_label(graph, family_id):
     family = graph.families.get(family_id)
     if family is None:
         return family_id
-    return "%s · %s" % (family["name"], name_of(graph, graph.roots[family_id]))
+    known = known_name(graph, family)
+    label = family.get("nickname") or ("★ " + known if known else name_of(graph, graph.roots[family_id]))
+    return "%s · %s" % (family["name"], label)
 
 
 ROLE_NAMES = {"global": "Global admin", "family": "Family admin", "reader": "Global reader"}

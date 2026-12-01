@@ -198,6 +198,13 @@
   .pc-value{font-size:12.5px;fill:var(--ink);pointer-events:none;}
   .pc-icon-bg{opacity:.28;pointer-events:none;}
   .pc-icon-fg{opacity:.95;pointer-events:none;}
+  #name-prompt{flex:1 0 100%;padding:10px 12px;background:var(--card);border-left:4px solid var(--hl);font-size:14px;}
+  #name-prompt[hidden]{display:none;}
+  #name-prompt p{margin:0 0 8px;}
+  #name-prompt form{display:flex;flex-wrap:wrap;gap:8px;}
+  #name-prompt input{flex:1 1 12em;min-height:40px;padding:6px 8px;border:1px solid var(--edge);font-size:15px;font-family:var(--font);}
+  #name-prompt button{min-height:40px;padding:0 16px;border:0;background:var(--hl);color:#fff;font-size:15px;cursor:pointer;font-family:var(--font);}
+  #name-prompt .form-msg{margin:6px 0 0;color:var(--warn);}
   #picks{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
     padding-top:2px;}
   #picks:empty{display:none;}
