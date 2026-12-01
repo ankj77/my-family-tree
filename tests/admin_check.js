@@ -36,3 +36,8 @@ assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': 'New', 'nick
 assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': '', 'nick:other': 'Vakil' }),
   [['bakheta', null], ['other', 'Vakil']]);
 assert.deepStrictEqual(admin.nicknameChanges(bak, { 'nick:bakheta': 'Old' }), []);
+assert.deepStrictEqual(admin.addVillage({ name: 'Sonipat', district: '', state: 'Haryana', root_name: '', nickname: '' }),
+  { path: '/villages', body: { name: 'Sonipat', district: null, state: 'Haryana' } });
+assert.deepStrictEqual(admin.addVillage({ name: 'Sonipat', district: '', state: 'Haryana', root_name: 'Lala Ji', nickname: 'Lala ji wale' }),
+  { path: '/families', body: { name: 'Sonipat', district: null, state: 'Haryana', root_name: 'Lala Ji', nickname: 'Lala ji wale' } });
+assert.ok(admin.addVillage({ name: 'Sonipat', state: 'Haryana', root_name: '', nickname: 'X' }).error);

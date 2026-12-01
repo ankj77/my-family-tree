@@ -26,6 +26,16 @@
     return account.roles.length ? account.roles.join(', ') : 'Family reader';
   };
 
+  admin.addVillage = function (v) {
+    var place = { name: v.name, district: v.district || null, state: v.state || null };
+    if (!v.root_name) {
+      return v.nickname ? { error: 'Add the eldest ancestor to give the family a nickname' } : { path: '/villages', body: place };
+    }
+    place.root_name = v.root_name;
+    place.nickname = v.nickname || null;
+    return { path: '/families', body: place };
+  };
+
   admin.nicknameChanges = function (village, values) {
     return village.families.filter(function (f) {
       return ('nick:' + f.id) in values && (values['nick:' + f.id] || null) !== (f.nickname || null);
@@ -184,8 +194,10 @@
       if (global) {
         html += '<h3>Add a village</h3><form data-form="village" class="admin-form">' +
           text('name', 'Village name', true) + text('district', 'District (optional)') + text('state', 'State', true) +
+          text('root_name', 'Eldest ancestor (optional, starts the family tree)') +
+          text('nickname', 'Family nickname (optional, needs the eldest ancestor)') +
           '<button type="submit">Add village</button></form>' +
-          '<p class="relation">A new family tree starts by itself when you add the father of someone whose home village is set.</p>';
+          '<p class="relation">Fill the eldest ancestor to start the village's family tree now; it also starts by itself when you add the father of someone whose home village is set.</p>';
       }
       return Promise.resolve(html);
     },
@@ -402,7 +414,9 @@
     } else if (kind === 'nickname') {
       request = api().call('PATCH', '/families/' + encodeURIComponent(v.family_id), { nickname: v.nickname || null });
     } else if (kind === 'village') {
-      request = api().call('POST', '/villages', { name: v.name, district: v.district || null, state: v.state || null });
+      var add = admin.addVillage(v);
+      if (add.error) { say(add.error); return; }
+      request = api().call('POST', add.path, add.body);
     } else if (kind === 'village-edit') {
       var village = state.villages.filter(function (x) { return x.id === form.getAttribute('data-id'); })[0];
       request = api().call('PATCH', '/villages/' + encodeURIComponent(village.id),
