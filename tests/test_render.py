@@ -300,7 +300,7 @@ class TestOrganicBranches(unittest.TestCase):
     def test_the_tree_draws_curved_branches_with_leaves(self):
         html = _payload_html()
         self.assertIn(".poster-branch{fill:none;stroke:var(--bark)", html)
-        self.assertIn("p.setAttribute('class', 'edge poster-branch');", html)
+        self.assertIn("p.setAttribute('class', 'edge poster-branch ' + kind);", html)
         self.assertIn("FT.leaves(g, id, FT.quadAt(x1, y1, mx, my, x2, y2), 7, 1);", html)
         self.assertNotIn("FT.limb = function", html)
 

@@ -363,18 +363,19 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   #stage[data-view=poster]{background:radial-gradient(ellipse at 50% 40%,#FBF8F0,#F3ECDD);}
   .bc-shadow{fill:rgba(60,40,20,.16);pointer-events:none;}
   .bc-bg{stroke:#D5B06A;stroke-width:2.5px;}
-  .bc-bg.male{fill:#4E6F95;} .bc-bg.female{fill:#BB6D76;} .bc-bg.gone{fill:#223B5E;} .bc-bg.none{fill:#7D8591;}
-  .bc-ava{stroke:#D5B06A;stroke-width:2.5px;pointer-events:none;}
-  .bc-ava.male{fill:#DDE8F3;} .bc-ava.female{fill:#F8DFE1;} .bc-ava.gone{fill:#2F4C74;} .bc-ava.none{fill:#E6E8EC;}
-  .bc-bust{pointer-events:none;} .bc-bust.male{fill:#33506F;} .bc-bust.female{fill:#9A4652;} .bc-bust.none{fill:#5B6270;}
-  .bc-pray{font-size:24px;pointer-events:none;}
-  .bc-badge{pointer-events:none;} .bc-badge rect{fill:rgba(255,255,255,.88);} .bc-badge text{font-family:var(--font);font-size:10.5px;font-weight:600;fill:#2D3B4F;}
-  .bc-name{font-family:var(--serif);font-size:21px;font-weight:700;fill:#fff;pointer-events:none;}
-  .badge-card .bc-bg.gone ~ .bc-name{fill:#F2DFA9;}
-  .bc-line{font-family:var(--font);font-size:12px;fill:rgba(255,255,255,.88);pointer-events:none;}
-  .bc-chip{pointer-events:none;} .bc-chip rect{fill:#FBF3DF;stroke:#D5B06A;stroke-width:1.5px;} .bc-chip text{font-family:var(--font);font-size:14px;font-weight:600;fill:#4B3A28;}
-  .bc-tie{stroke:#E9BCC1;stroke-width:6px;}
-  .bc-ring{fill:none;stroke:#C9A04E;stroke-width:3px;}
+  .bc-bg.male{fill:#4E6F95;} .bc-bg.female{fill:#C77683;} .bc-bg.gone{fill:#3A305E;} .bc-bg.none{fill:#7D8591;}
+  .bc-inner{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1.5px;pointer-events:none;}
+  .bc-name{font-family:var(--serif);font-size:25px;font-weight:700;fill:#fff;pointer-events:none;}
+  .bc-line{font-family:var(--font);font-size:13px;fill:rgba(255,255,255,.92);pointer-events:none;}
+  .bc-badge{pointer-events:none;} .bc-badge rect{stroke:#D5B06A;stroke-width:1.5px;} .bc-badge text{font-family:var(--font);font-size:12px;font-weight:600;fill:#fff;}
+  .bc-badge.male rect{fill:#3D5A7D;} .bc-badge.female rect{fill:#AE5D6B;} .bc-badge.gone rect{fill:#2B2348;} .bc-badge.none rect{fill:#646B76;}
+  .bc-chip{pointer-events:none;} .bc-chip rect{stroke:rgba(255,255,255,.7);stroke-width:1.5px;} .bc-chip text{font-family:var(--font);font-size:14px;font-weight:700;fill:#fff;}
+  .bc-chip.son rect{fill:#4F7F3D;} .bc-chip.daughter rect{fill:#C9707F;}
+  [data-view=poster] .poster-branch.son{stroke:#5E8B45;} [data-view=poster] .poster-branch.daughter{stroke:#D493A0;}
+  .bc-bloom{pointer-events:none;} .bc-bloom ellipse{fill:#F6C3CF;stroke:#E28FA3;stroke-width:.8px;} .bc-bloom-heart{fill:#D4567A;}
+  .bc-bud{fill:#E7A2B4;pointer-events:none;}
+  .bc-tie{stroke:#D5B06A;stroke-width:5px;}
+  .bc-ring{fill:none;stroke:#C9A04E;stroke-width:3.5px;}
   .bc-married{font-family:var(--font);font-size:13px;font-weight:600;fill:#4B3A28;pointer-events:none;}
   #stage[data-view=watercolor]{background:radial-gradient(ellipse at 50% 40%,#FBF7EC,#F1E9D6);}
   [data-view=watercolor] .living-ground{fill:#b7c393;opacity:.45;}
@@ -834,7 +835,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.30.0';
+    version.textContent = 'Version 1.31.0';
     document.getElementById('menu').appendChild(version);
   }
 
