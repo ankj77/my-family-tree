@@ -22,7 +22,7 @@ FT.boot = function (data) {
     return el('path', attrs, g);
   };
 
-  FT.CARD_W = 250; FT.ROW_H = 52; FT.RAIL_W = 5; FT.AVATAR = 32;
+  FT.CARD_W = 280; FT.ROW_H = 52; FT.RAIL_W = 5; FT.AVATAR = 32;
   FT.H_GAP = 40; FT.V_GAP = 100;
 
   FT.state = { lang: 'en', viewId: 'poster', collapsed: {}, grown: {}, only: null, picks: [], selected: null, highlighted: null };
@@ -656,6 +656,9 @@ FT.boot = function (data) {
     rose(m, W / 2, low + 18, 3.4);
     if (knob && Math.abs(knob.x - W / 2) < 30 && knob.y > top + H - 10) knob.y = top + H + 50;
   }
+
+  FT.garland = garland;
+  FT.fitText = fitText;
 
   FT.knob = function (g, n, cx, cy) {
     var hit = el('circle', { 'class': 'toggle-hit', cx: cx, cy: cy, r: 22 }, g);
