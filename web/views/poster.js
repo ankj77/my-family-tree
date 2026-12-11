@@ -91,14 +91,16 @@ FT.views.poster = {
 
   cap: function (s) { return s.charAt(0).toUpperCase() + s.slice(1); },
 
-  legend: function (g, x, y) {
+  LEGEND: [['\ud83c\udf3f Green leafy branch = Son (\u092a\u0941\u0924\u094d\u0930)', 'son'],
+    ['   \u2022   ', ''],
+    ['\ud83c\udf38 Pink blossom branch = Daughter (\u092a\u0941\u0924\u094d\u0930\u0940)', 'daughter'],
+    ['   \u2022   ', ''],
+    ['\ud83d\udc8d Gold rings = Married', 'wed']],
+
+  legend: function (g, x, y, parts) {
     var box = FT.el('g', { 'class': 'bc-legend' }, g);
     var t = FT.el('text', { x: x, y: y, 'text-anchor': 'middle' }, box);
-    [['\ud83c\udf3f Green leafy branch = Son (\u092a\u0941\u0924\u094d\u0930)', 'son'],
-     ['   \u2022   ', ''],
-     ['\ud83c\udf38 Pink blossom branch = Daughter (\u092a\u0941\u0924\u094d\u0930\u0940)', 'daughter'],
-     ['   \u2022   ', ''],
-     ['\ud83d\udc8d Gold rings = Married', 'wed']].forEach(function (part) {
+    (parts || this.LEGEND).forEach(function (part) {
       FT.el('tspan', { 'class': part[1] }, t).textContent = part[0];
     });
     var b = t.getBBox();

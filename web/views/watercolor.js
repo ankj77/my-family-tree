@@ -26,13 +26,28 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     var text = this.shortName(n) + (sp ? ' & ' + this.shortName(sp) : '');
     ctx.font = (root ? 30 : 17) + 'px Georgia, serif';
     var w = ctx.measureText(text).width + this.labelPad * (root ? 1.5 : 1);
-    var h = root ? 52 : 34;
+    var h = root ? 52 : 34 + this.tagH;
     var tip = !n.livingKids.length && !root;
     var stem = n.livingKids.length && !root ? 44 : 0;
     return { x: n.x - w / 2, y: n.y + (tip ? -36 : -14) - stem, w: w, h: h + stem };
   },
 
-  labelPad: 24,
+  labelPad: 90,
+  tagH: 20,
+
+  LEGEND: [['\ud83c\udf38 Daughters: pink blossoms & rose ribbon (\u092a\u0941\u0924\u094d\u0930\u0940)', 'daughter'],
+    ['   \u2022   ', ''],
+    ['\ud83c\udf3f Sons: green leaves & sage ribbon (\u092a\u0941\u0924\u094d\u0930)', 'son']],
+
+  RIBBON_TAG: { male: 'Son \u00b7 \u092a\u0941\u0924\u094d\u0930', female: 'Daughter \u00b7 \u092a\u0941\u0924\u094d\u0930\u0940' },
+
+  drawEdges: function (g, root) {
+    FT.views.living.drawEdges.call(this, g, root);
+    var pad = this.extentPad;
+    var k = Math.max(0.7, Math.min(2.5, this.crown / 1000));
+    var holder = FT.el('g', { transform: 'translate(' + (pad.minX + pad.maxX) / 2 + ',' + (pad.minY + 40) + ') scale(' + k.toFixed(2) + ')' }, g);
+    FT.views.poster.legend(holder, 0, 0, this.LEGEND);
+  },
 
   spreadLabels: function (root) {
     var ctx = document.createElement('canvas').getContext('2d');
@@ -65,7 +80,8 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     FT.views.living.leafCluster.call(this, parent, n);
     if (n.hidden || FT.isDeceased(n)) return;
     var cluster = parent.lastChild;
-    var blooms = n.livingKids.length ? 1 : 2;
+    if (n.depth > 0 && n.gender !== 'female') return;
+    var blooms = n.depth === 0 ? 1 : n.livingKids.length ? 3 : 5;
     for (var i = 0; i < blooms; i++) {
       var r = function (k) { return FT.hash01(n.id + 'bloom' + i + k); };
       var p = this.pos(n.ang + (r('a') - 0.5) * 2.2, (18 + r('d') * 22) * this.leafScale);
@@ -80,9 +96,27 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     FT.el('circle', { 'class': 'wc-heart', r: 2.4 }, g);
   },
 
-  ornament: function (g, label, root, tip) {
-    FT.el('path', { 'class': 'wc-swirl', d: this.SWIRL,
-      transform: 'translate(0,' + (tip ? -8 : 16) + ') scale(' + (root ? 1.6 : 1) + ')' }, g);
+  ornament: function (g, label, root, tip, n) {
+    if (root || !this.RIBBON_TAG[n.gender]) {
+      FT.el('path', { 'class': 'wc-swirl', d: this.SWIRL,
+        transform: 'translate(0,' + (tip ? -8 : 16) + ') scale(' + (root ? 1.6 : 1) + ')' }, g);
+      return;
+    }
+    var b = label.getBBox();
+    var w = b.width / 2 + 22, top = b.y - 3, bot = b.y + b.height + 3, mid = (top + bot) / 2;
+    var ribbon = FT.el('g', { 'class': 'wc-ribbon' }, g);
+    FT.el('path', { 'class': 'tail', d: 'M' + (-w + 6) + ',' + (top + 6) + ' L' + (-w - 16) + ',' + (top + 6) +
+      ' L' + (-w - 8) + ',' + (mid + 6) + ' L' + (-w - 16) + ',' + (bot + 6) + ' L' + (-w + 6) + ',' + (bot + 6) + ' Z' }, ribbon);
+    FT.el('path', { 'class': 'tail', d: 'M' + (w - 6) + ',' + (top + 6) + ' L' + (w + 16) + ',' + (top + 6) +
+      ' L' + (w + 8) + ',' + (mid + 6) + ' L' + (w + 16) + ',' + (bot + 6) + ' L' + (w - 6) + ',' + (bot + 6) + ' Z' }, ribbon);
+    FT.el('path', { 'class': 'band', d: 'M' + (-w) + ',' + top + ' Q0,' + (top - 5) + ' ' + w + ',' + top +
+      ' L' + w + ',' + bot + ' Q0,' + (bot - 5) + ' ' + (-w) + ',' + bot + ' Z' }, ribbon);
+    var tagY = bot + 13;
+    var tag = FT.el('text', { 'class': 'wc-tag', x: 0, y: tagY, 'text-anchor': 'middle' }, g);
+    tag.textContent = this.RIBBON_TAG[n.gender];
+    var t = tag.getBBox();
+    g.insertBefore(FT.el('rect', { 'class': 'wc-tag-box', x: t.x - 7, y: t.y - 2, width: t.width + 14, height: t.height + 4, rx: 5 }), tag);
+    g.insertBefore(ribbon, label);
   },
 
   drawNode: function (parent, n) {
@@ -90,7 +124,7 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     var root = n.depth === 0;
     var sp = FT.spouseOf(n);
     var g = el('g', {
-      'class': 'card living-node wc-node' + (FT.isDeceased(n) ? ' deceased' : '') + (root ? ' root' : ''),
+      'class': 'card living-node wc-node ' + (n.gender || '') + (FT.isDeceased(n) ? ' deceased' : '') + (root ? ' root' : ''),
       'data-id': n.id, transform: 'translate(' + n.x + ',' + n.y + ')'
     }, parent);
     var tip = !n.livingKids.length && !root;
@@ -111,7 +145,8 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
         FT.select(sp.id, n);
       });
     }
-    if (!rotate) this.ornament(tag, label, root, tip);
+    if (rotate) label.setAttribute('class', 'wc-label rot');
+    if (!rotate) this.ornament(tag, label, root, tip, n);
     el('title', {}, g).textContent = FT.label(n)[0];
     g.addEventListener('click', function () { FT.select(n.id, n); });
     var hasKids = (n.children || []).length > 0 && !FT.state.place;
