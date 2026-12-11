@@ -215,7 +215,7 @@ FT.boot = function (data) {
   };
 
   FT.shownName = function (p) {
-    return (p.names_tree ? '\u2605 ' : '') + FT.label(p)[0];
+    return FT.label(p)[0];
   };
 
   FT.label = function (p) {

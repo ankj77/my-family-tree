@@ -195,7 +195,7 @@ FT.views.living = {
       this.initial(g, n, 0);
     }
 
-    var sub = [FT.lifespan(n), sp ? '& ' + this.shortName(sp) : ''].filter(Boolean).join('  ');
+    var sub = sp ? '& ' + this.shortName(sp) : '';
     var hasKids = (n.children || []).length > 0 && !FT.state.place;
     var reach = sp ? 2 * r : 0;
     var outward = this.pos(n.ang || 0, 32 + reach * Math.abs(Math.sin(n.ang || 0)));

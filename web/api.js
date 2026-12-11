@@ -161,7 +161,7 @@
 
   api.familyName = function (family) {
     if (family.nickname) return family.nickname;
-    if (family.known_name) return '\u2605 ' + family.known_name;
+    if (family.known_name) return family.known_name;
     return family.root_name || family.name;
   };
 
