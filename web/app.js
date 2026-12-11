@@ -1009,8 +1009,6 @@ FT.boot = function (data) {
     return i === needle.length;
   }
 
-  var PLACE_HINT = { origin: 'Origin village', area: 'Present area', city: 'Present city · all areas' };
-
   FT.placeGroups = function () {
     var groups = {};
     function add(kind, name, suffix, person, owner) {
@@ -1026,25 +1024,11 @@ FT.boot = function (data) {
       add('area', a.locality, a.city || a.state, p, owner);
       add('city', a.city, a.state, p, owner);
     }
-    if (FT.villageGroup) groups[FT.villageGroup.key] = FT.villageGroup;
     FT.nodes.forEach(function (n) {
       addPerson(n, n);
       (n.spouses || []).forEach(function (s) { addPerson(s, n); });
     });
     return groups;
-  };
-
-  FT.placeMatches = function (q) {
-    var needle = norm(q);
-    if (!needle) return [];
-    var groups = FT.placeGroups();
-    return Object.keys(groups).map(function (k) {
-      groups[k].rank = rankIn(needle, [groups[k].name]);
-      return groups[k];
-    }).filter(function (g) { return g.rank !== null && !(g.kind === 'origin' && FT.api && FT.api.villages); })
-      .sort(function (a, b) {
-        return a.rank - b.rank || a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind);
-      });
   };
 
   FT.placeLabel = function (g) {
@@ -1133,16 +1117,6 @@ FT.boot = function (data) {
   }
 
   FT.otherTrees = [];
-  FT.villageMatches = function (q) {
-    var needle = norm(q);
-    if (!needle) return [];
-    return ((FT.api && FT.api.villages) || []).map(function (v) {
-      return { village: v, rank: v.families.length || v.people_from ? rankIn(needle, [v.name]) : null };
-    }).filter(function (m) { return m.rank !== null; }).sort(function (a, b) {
-      return a.rank - b.rank || a.village.name.localeCompare(b.village.name);
-    }).map(function (m) { return m.village; });
-  };
-
   FT.otherMatches = function (q, limit) {
     var needle = q.trim().toLowerCase();
     if (!needle) return [];
@@ -1192,21 +1166,9 @@ FT.boot = function (data) {
 
   function renderSuggest() {
     var res = FT.searchMatches(searchBox.value);
-    var places = FT.placeMatches(searchBox.value);
     var others = FT.otherMatches(searchBox.value);
-    var villages = FT.villageMatches(searchBox.value);
-    if (!res.list.length && !places.length && !others.length && !villages.length) { hideSuggest(); return; }
-    var html = villages.map(function (v) {
-      return '<button class="sg-row sg-place origin" data-village="' + esc(v.id) + '">' +
-        '<span class="sg-name">' + esc(v.name + (v.state ? ', ' + v.state : '')) + '</span>' +
-        '<span class="sg-hint">Village · people from all families</span></button>';
-    }).join('') + places.map(function (g) {
-      var n = g.members.length;
-      return '<button class="sg-row sg-place ' + g.kind + '" data-place="' + esc(g.key) + '">' +
-        '<span class="sg-name">' + esc(FT.placeLabel(g)) + '</span>' +
-        '<span class="sg-hint">' + PLACE_HINT[g.kind] + ' · ' + n + (n === 1 ? ' person' : ' people') +
-        '</span></button>';
-    }).join('') + res.list.map(function (m, i) {
+    if (!res.list.length && !others.length) { hideSuggest(); return; }
+    var html = res.list.map(function (m, i) {
       var parent = FT.parentOf[m.node.id];
       var hint = m.via ? m.via + ' of ' + esc(FT.label(m.person)[0]) : m.person !== m.node ?
         spouseWord(m.person).toLowerCase() + ' of ' + esc(FT.label(m.node)[0]) :
@@ -1295,22 +1257,7 @@ FT.boot = function (data) {
       else if (FT.onLink) FT.onLink(FT.state.ends[0] || FT.meId, other);
       return;
     }
-    var village = row.getAttribute('data-village');
-    if (village) {
-      hideSuggest();
-      searchBox.value = '';
-      searchBox.blur();
-      pickNote = '';
-      FT.api.showVillage(village);
-      return;
-    }
-    var v = row.getAttribute('data-place');
-    if (!v) { go(row.getAttribute('data-goto')); return; }
-    hideSuggest();
-    searchBox.value = '';
-    searchBox.blur();
-    pickNote = '';
-    FT.showPlace(v);
+    go(row.getAttribute('data-goto'));
   }
 
   function go(id) {

@@ -618,17 +618,6 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     });
   };
 
-  api.showVillage = function (vid) {
-    var v = (api.villages || []).filter(function (x) { return x.id === vid; })[0];
-    if (!v) return;
-    api.call('GET', '/villages/' + encodeURIComponent(vid) + '/people').then(function (people) {
-      people.forEach(function (p) { if (p.home_family) p.url = api.urlFor(p.home_family, p.id); });
-      FT.villageGroup = { key: 'village:' + vid, kind: 'origin', name: v.name, suffix: v.state || '',
-                          members: people.map(function (p) { return { person: p, owner: p }; }) };
-      FT.showPlace(FT.villageGroup.key);
-    }, function () {});
-  };
-
   function familySwitcher(villages, current, canCreate) {
     var pick = document.createElement('div');
     pick.id = 'tree-pick';
@@ -798,7 +787,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.24.2';
+    version.textContent = 'Version 1.25.0';
     document.getElementById('menu').appendChild(version);
   }
 

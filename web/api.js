@@ -191,17 +191,6 @@
     });
   };
 
-  api.showVillage = function (vid) {
-    var v = (api.villages || []).filter(function (x) { return x.id === vid; })[0];
-    if (!v) return;
-    api.call('GET', '/villages/' + encodeURIComponent(vid) + '/people').then(function (people) {
-      people.forEach(function (p) { if (p.home_family) p.url = api.urlFor(p.home_family, p.id); });
-      FT.villageGroup = { key: 'village:' + vid, kind: 'origin', name: v.name, suffix: v.state || '',
-                          members: people.map(function (p) { return { person: p, owner: p }; }) };
-      FT.showPlace(FT.villageGroup.key);
-    }, function () {});
-  };
-
   function familySwitcher(villages, current, canCreate) {
     var pick = document.createElement('div');
     pick.id = 'tree-pick';

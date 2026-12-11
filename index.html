@@ -399,7 +399,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.24.2</p>
+    <p class="login-version">Version 1.25.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -433,8 +433,8 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
   <div class="search-row">
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="search" placeholder="Search members" autocomplete="off" aria-label="Search names or villages">
-    <p class="search-hint">Search names or villages</p>
+    <input id="search" placeholder="Search members" autocomplete="off" aria-label="Search people by name">
+    <p class="search-hint">Search people by name</p>
   </div>
   <div id="picks"></div>
   <p class="summary" id="summary"></p>
@@ -461,7 +461,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.24.2</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.25.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -1481,8 +1481,6 @@ FT.boot = function (data) {
     return i === needle.length;
   }
 
-  var PLACE_HINT = { origin: 'Origin village', area: 'Present area', city: 'Present city · all areas' };
-
   FT.placeGroups = function () {
     var groups = {};
     function add(kind, name, suffix, person, owner) {
@@ -1498,25 +1496,11 @@ FT.boot = function (data) {
       add('area', a.locality, a.city || a.state, p, owner);
       add('city', a.city, a.state, p, owner);
     }
-    if (FT.villageGroup) groups[FT.villageGroup.key] = FT.villageGroup;
     FT.nodes.forEach(function (n) {
       addPerson(n, n);
       (n.spouses || []).forEach(function (s) { addPerson(s, n); });
     });
     return groups;
-  };
-
-  FT.placeMatches = function (q) {
-    var needle = norm(q);
-    if (!needle) return [];
-    var groups = FT.placeGroups();
-    return Object.keys(groups).map(function (k) {
-      groups[k].rank = rankIn(needle, [groups[k].name]);
-      return groups[k];
-    }).filter(function (g) { return g.rank !== null && !(g.kind === 'origin' && FT.api && FT.api.villages); })
-      .sort(function (a, b) {
-        return a.rank - b.rank || a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind);
-      });
   };
 
   FT.placeLabel = function (g) {
@@ -1605,16 +1589,6 @@ FT.boot = function (data) {
   }
 
   FT.otherTrees = [];
-  FT.villageMatches = function (q) {
-    var needle = norm(q);
-    if (!needle) return [];
-    return ((FT.api && FT.api.villages) || []).map(function (v) {
-      return { village: v, rank: v.families.length || v.people_from ? rankIn(needle, [v.name]) : null };
-    }).filter(function (m) { return m.rank !== null; }).sort(function (a, b) {
-      return a.rank - b.rank || a.village.name.localeCompare(b.village.name);
-    }).map(function (m) { return m.village; });
-  };
-
   FT.otherMatches = function (q, limit) {
     var needle = q.trim().toLowerCase();
     if (!needle) return [];
@@ -1664,21 +1638,9 @@ FT.boot = function (data) {
 
   function renderSuggest() {
     var res = FT.searchMatches(searchBox.value);
-    var places = FT.placeMatches(searchBox.value);
     var others = FT.otherMatches(searchBox.value);
-    var villages = FT.villageMatches(searchBox.value);
-    if (!res.list.length && !places.length && !others.length && !villages.length) { hideSuggest(); return; }
-    var html = villages.map(function (v) {
-      return '<button class="sg-row sg-place origin" data-village="' + esc(v.id) + '">' +
-        '<span class="sg-name">' + esc(v.name + (v.state ? ', ' + v.state : '')) + '</span>' +
-        '<span class="sg-hint">Village · people from all families</span></button>';
-    }).join('') + places.map(function (g) {
-      var n = g.members.length;
-      return '<button class="sg-row sg-place ' + g.kind + '" data-place="' + esc(g.key) + '">' +
-        '<span class="sg-name">' + esc(FT.placeLabel(g)) + '</span>' +
-        '<span class="sg-hint">' + PLACE_HINT[g.kind] + ' · ' + n + (n === 1 ? ' person' : ' people') +
-        '</span></button>';
-    }).join('') + res.list.map(function (m, i) {
+    if (!res.list.length && !others.length) { hideSuggest(); return; }
+    var html = res.list.map(function (m, i) {
       var parent = FT.parentOf[m.node.id];
       var hint = m.via ? m.via + ' of ' + esc(FT.label(m.person)[0]) : m.person !== m.node ?
         spouseWord(m.person).toLowerCase() + ' of ' + esc(FT.label(m.node)[0]) :
@@ -1767,22 +1729,7 @@ FT.boot = function (data) {
       else if (FT.onLink) FT.onLink(FT.state.ends[0] || FT.meId, other);
       return;
     }
-    var village = row.getAttribute('data-village');
-    if (village) {
-      hideSuggest();
-      searchBox.value = '';
-      searchBox.blur();
-      pickNote = '';
-      FT.api.showVillage(village);
-      return;
-    }
-    var v = row.getAttribute('data-place');
-    if (!v) { go(row.getAttribute('data-goto')); return; }
-    hideSuggest();
-    searchBox.value = '';
-    searchBox.blur();
-    pickNote = '';
-    FT.showPlace(v);
+    go(row.getAttribute('data-goto'));
   }
 
   function go(id) {
@@ -2828,17 +2775,6 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     });
   };
 
-  api.showVillage = function (vid) {
-    var v = (api.villages || []).filter(function (x) { return x.id === vid; })[0];
-    if (!v) return;
-    api.call('GET', '/villages/' + encodeURIComponent(vid) + '/people').then(function (people) {
-      people.forEach(function (p) { if (p.home_family) p.url = api.urlFor(p.home_family, p.id); });
-      FT.villageGroup = { key: 'village:' + vid, kind: 'origin', name: v.name, suffix: v.state || '',
-                          members: people.map(function (p) { return { person: p, owner: p }; }) };
-      FT.showPlace(FT.villageGroup.key);
-    }, function () {});
-  };
-
   function familySwitcher(villages, current, canCreate) {
     var pick = document.createElement('div');
     pick.id = 'tree-pick';
@@ -3008,7 +2944,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.24.2';
+    version.textContent = 'Version 1.25.0';
     document.getElementById('menu').appendChild(version);
   }
 
