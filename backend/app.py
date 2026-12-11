@@ -198,7 +198,7 @@ def me_json(pid):
         "roles": [{"id": g["id"], "scope": g["scope"], "scope_id": g["scope_id"]} for g in access.mine],
         "is_admin": access.is_admin(),
         "is_global": access.is_global,
-        "home_family": graph.home_family(pid),
+        "home_family": graph.blood_family(pid),
     }
 
 
@@ -924,7 +924,7 @@ def list_accounts():
     temporary = {r["person_id"]: temp_status(r) for r in cur.fetchall()}
     return jsonify([
         {"person_id": pid, "name": row.get("name"), "name_hi": row.get("name_hi"),
-         "family_id": graph.home_family(pid), "username": names.get(pid), "temporary": temporary.get(pid),
+         "family_id": graph.blood_family(pid), "username": names.get(pid), "temporary": temporary.get(pid),
          "relation": views.relation_text(graph, pid),
          "roles": [role_text(graph, g) for g in access.grants if g["person_id"] == pid],
          "can_manage": access.can_manage_account(pid)}
@@ -959,8 +959,8 @@ def create_account():
     db.insert_rows(cur, "accounts", [{"person_id": pid, "username": username, "password_hash": auth.make_hash(password),
                                       "expires_at": expires_at, "temp_minutes": minutes}])
     log(cur, actor, pid, "account_create", None, {"username": username, "temporary": temporary})
-    if graph.home_family(pid) is not None:
-        give_family_admin(cur, actor, pid, graph.home_family(pid))
+    if graph.blood_family(pid) is not None:
+        give_family_admin(cur, actor, pid, graph.blood_family(pid))
     commit_checked(cur)
     out = {"username": username, "password": password}
     if temporary:
@@ -1176,8 +1176,8 @@ def create_own_family():
     actor, graph, access = context()
     if is_guest(actor):
         raise ApiError(403, "A guest cannot start a family tree")
-    if graph.home_family(actor) is not None:
-        raise RuleError("You are already in the %s family tree" % graph.families[graph.home_family(actor)]["name"])
+    if graph.blood_family(actor) is not None:
+        raise RuleError("You are already in the %s family tree" % graph.families[graph.blood_family(actor)]["name"])
     cur = conn().cursor()
     data = body()
     vid, _ = find_or_add_village(cur, actor, graph, data)

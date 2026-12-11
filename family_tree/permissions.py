@@ -30,10 +30,13 @@ class Access:
             return set(self.graph.families)
         if self.guest is not None:
             return {self.guest["family_id"]} & set(self.graph.families)
-        own = {self.graph.home_family(self.actor_id)} if self.actor_id in self.graph.people else set()
         viewed = {g["scope_id"] for g in self.mine if g["scope"] == "viewer"}
-        found = own | self.admin_families() | viewed
+        found = self.village_families() | self.admin_families() | viewed
         return found & set(self.graph.families)
+
+    def village_families(self) -> set:
+        village = self.graph.blood_village(self.actor_id)
+        return {fid for fid, f in self.graph.families.items() if village and f["village_id"] == village}
 
     def can_read_family(self, family_id: str) -> bool:
         return family_id in self.readable_families()

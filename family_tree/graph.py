@@ -69,6 +69,13 @@ class Graph:
             family = self.people[self.husband[pid]].get("family_id")
         return family
 
+    def blood_family(self, pid: str) -> Optional[str]:
+        return self.people[pid].get("family_id") if pid in self.people else None
+
+    def blood_village(self, pid: str) -> Optional[str]:
+        family = self.blood_family(pid)
+        return self.families[family]["village_id"] if family in self.families else None
+
     def families_of(self, pid: str) -> Set[str]:
         found = {self.people[pid].get("family_id"), self.home_family(pid)} - {None}
         if pid in self.husband:
