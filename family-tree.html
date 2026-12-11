@@ -342,6 +342,32 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .living-node.root .living-label .nm{font-family:var(--serif);font-size:18px;}
   .living-label .sub{font-size:10.5px;fill:#6d6455;}
   @media (prefers-reduced-motion: reduce){.living-leaves.sway .living-cluster{animation:none;}}
+  #stage[data-view=watercolor]{background:radial-gradient(ellipse at 50% 40%,#FBF7EC,#F1E9D6);}
+  [data-view=watercolor] .living-ground{fill:#b7c393;opacity:.45;}
+  [data-view=watercolor] .living-bark path,[data-view=watercolor] .living-branch{fill:#8c6a4e;stroke:#6b4e37;stroke-opacity:.25;opacity:.92;}
+  [data-view=watercolor] .living-knot{fill:#8c6a4e;}
+  [data-view=watercolor] .living-leaves .living-leaf{opacity:.78;}
+  .wc-blossom path{fill:#F4C3C8;stroke:#E39AA4;stroke-width:.6;opacity:.95;}
+  .wc-blossom .wc-heart{fill:#D9776F;}
+  .wc-node{cursor:pointer;}
+  .wc-label{font-family:var(--serif);font-size:17px;fill:#2b2620;paint-order:stroke;stroke:rgba(249,244,231,.9);stroke-width:5px;stroke-linejoin:round;}
+  .wc-label .amp{fill:#7a6a55;}
+  .wc-node.root .wc-label{font-size:30px;}
+  .wc-node.deceased .wc-label{fill:#6d6455;font-style:italic;}
+  .wc-node:hover .wc-label,.wc-node.hl .wc-label{fill:#7a3e2a;}
+  .wc-swirl{fill:none;stroke:#a79a83;stroke-width:1.3;stroke-linecap:round;}
+  #stage[data-view=gilded]{background:radial-gradient(ellipse at 50% 40%,#2C4A38,#20392B);outline:1.5px solid #C9A55A;outline-offset:-14px;}
+  #stage[data-view=gilded] #ornament-motto,#stage[data-view=gilded] #ornament-story{color:#D9C38F;}
+  [data-view=gilded] .living-ground,[data-view=gilded] .living-knot{display:none;}
+  [data-view=gilded] .living-bark path,[data-view=gilded] .living-branch{fill:none;stroke:#C9A55A;stroke-width:1.4px;stroke-opacity:1;}
+  [data-view=gilded] .living-branch.hl,[data-view=gilded] .living-branch.ft-hover{fill:rgba(201,165,90,.35);}
+  [data-view=gilded] .living-leaves .living-leaf{fill:none!important;stroke:#C9A55A;stroke-width:1.2px;opacity:.9;}
+  [data-view=gilded] .wc-label{fill:#FBF6EA;stroke:#24402F;}
+  [data-view=gilded] .wc-label .amp{fill:#E6D3A3;}
+  [data-view=gilded] .wc-node.deceased .wc-label{fill:#CFC6B0;}
+  [data-view=gilded] .wc-node:hover .wc-label,[data-view=gilded] .wc-node.hl .wc-label{fill:#F3D27A;}
+  .gd-plate{fill:#25412F;}
+  .gd-banner,.gd-sprig path{fill:none;stroke:#C9A55A;stroke-width:1.3;stroke-linecap:round;}
 </style>
 </head>
 <body>
@@ -358,7 +384,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.21.1</p>
+    <p class="login-version">Version 1.22.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -409,6 +435,8 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <div id="controls-body">
       <label class="ctl">Style <select id="view-picker" aria-label="Tree style">
         <option value="living">Living tree</option>
+        <option value="watercolor">Watercolour</option>
+        <option value="gilded">Gilded</option>
         <option value="poster">Cards</option>
       </select></label>
       <label class="ctl">Show <select id="show-picker" aria-label="Who to show">
@@ -426,7 +454,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       <button id="expand-all" type="button">Expand all</button>
     </div>
   </div>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.21.1</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.22.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -2299,6 +2327,118 @@ FT.views.living = {
   }
 };
 
+FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
+  id: 'watercolor',
+  label: 'Watercolour',
+  PALETTE: {
+    male: ['#9db48a', '#8aa676', '#b3c69d', '#7f9a6b', '#a8bd92'],
+    female: ['#9db48a', '#8aa676', '#b3c69d', '#7f9a6b', '#a8bd92'],
+    deceased: ['#c8b28c', '#b9a079', '#d6c4a0']
+  },
+  PETAL: 'M0,0 C-5,-4 -5,-11 0,-13 C5,-11 5,-4 0,0 Z',
+  SWIRL: 'M-34,0 C-28,-7 -20,-7 -16,-2 C-13,2 -18,5 -20,1 M-16,-2 C-8,3 8,3 16,-2 M16,-2 C20,-7 28,-7 34,0 M16,-2 C13,2 18,5 20,1',
+
+  layout: function (root) {
+    FT.views.living.layout.call(this, root);
+    var tips = 0;
+    (function count(n) {
+      if (!n.livingKids.length) tips++;
+      n.livingKids.forEach(count);
+    })(root);
+    this.crowded = tips > 24;
+  },
+
+  leafCluster: function (parent, n) {
+    FT.views.living.leafCluster.call(this, parent, n);
+    if (n.hidden || FT.isDeceased(n)) return;
+    var cluster = parent.lastChild;
+    var blooms = n.livingKids.length ? 1 : 2;
+    for (var i = 0; i < blooms; i++) {
+      var r = function (k) { return FT.hash01(n.id + 'bloom' + i + k); };
+      var p = this.pos(n.ang + (r('a') - 0.5) * 2.2, (18 + r('d') * 22) * this.leafScale);
+      this.blossom(cluster, p.x, p.y, (0.8 + r('s') * 0.5) * this.leafScale, r('r') * 72);
+    }
+  },
+
+  blossom: function (parent, x, y, scale, rot) {
+    var g = FT.el('g', { 'class': 'wc-blossom',
+      transform: 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') rotate(' + rot.toFixed(0) + ') scale(' + scale.toFixed(2) + ')' }, parent);
+    for (var k = 0; k < 5; k++) FT.el('path', { d: this.PETAL, transform: 'rotate(' + k * 72 + ')' }, g);
+    FT.el('circle', { 'class': 'wc-heart', r: 2.4 }, g);
+  },
+
+  ornament: function (g, label, root, tip) {
+    FT.el('path', { 'class': 'wc-swirl', d: this.SWIRL,
+      transform: 'translate(0,' + (tip ? -8 : 16) + ') scale(' + (root ? 1.6 : 1) + ')' }, g);
+  },
+
+  drawNode: function (parent, n) {
+    var el = FT.el;
+    var root = n.depth === 0;
+    var sp = FT.spouseOf(n);
+    var g = el('g', {
+      'class': 'card living-node wc-node' + (FT.isDeceased(n) ? ' deceased' : '') + (root ? ' root' : ''),
+      'data-id': n.id, transform: 'translate(' + n.x + ',' + n.y + ')'
+    }, parent);
+    var tip = !n.livingKids.length && !root;
+    var rotate = tip && this.crowded;
+    var deg = (n.ang || 0) * 180 / Math.PI;
+    var right = (n.ang || 0) >= 0;
+    var label = el('text', rotate
+      ? { 'class': 'wc-label', dy: '0.32em', x: right ? 14 : -14, 'text-anchor': right ? 'start' : 'end',
+          transform: 'rotate(' + (right ? deg - 90 : deg + 90) + ')' }
+      : { 'class': 'wc-label', 'text-anchor': 'middle', y: tip ? -16 : 6 }, g);
+    el('tspan', { 'class': 'nm' }, label).textContent = this.shortName(n);
+    if (sp) {
+      el('tspan', { 'class': 'amp' }, label).textContent = ' & ';
+      el('tspan', { 'class': 'nm spouse' }, label).textContent = this.shortName(sp);
+      label.lastChild.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        FT.select(sp.id, n);
+      });
+    }
+    if (!rotate) this.ornament(g, label, root, tip);
+    el('title', {}, g).textContent = FT.label(n)[0];
+    g.addEventListener('click', function () { FT.select(n.id, n); });
+    var hasKids = (n.children || []).length > 0 && !FT.state.place;
+    if (hasKids) {
+      var knob = this.pos(n.ang || 0, 30);
+      FT.knob(g, n, knob.x, knob.y - 14);
+    }
+    return g;
+  }
+});
+
+FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
+  id: 'gilded',
+  label: 'Gilded',
+  SPRIG_LEAF: 'M0,0 C2,-3 6,-3 8,0 C6,3 2,3 0,0 Z',
+
+  leafCluster: FT.views.living.leafCluster,
+
+  sprig: function (g, x, y, flip, scale) {
+    var s = FT.el('g', { 'class': 'gd-sprig',
+      transform: 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') scale(' + (flip ? -scale : scale) + ',' + scale + ')' }, g);
+    FT.el('path', { d: 'M4,12 C-4,6 -7,-3 -3,-13' }, s);
+    [[-1, 9, 200], [-4, 3, 215], [-5, -4, 235], [-3, -11, 255], [1, 7, 140], [-1, 0, 120], [-1, -7, 100]].forEach(function (l) {
+      FT.el('path', { d: FT.views.gilded.SPRIG_LEAF, transform: 'translate(' + l[0] + ',' + l[1] + ') rotate(' + l[2] + ')' }, s);
+    });
+  },
+
+  ornament: function (g, label, root, tip) {
+    var b = label.getBBox();
+    var x0 = b.x - 12, x1 = b.x + b.width + 12, top = b.y - 3, bot = b.y + b.height + 4;
+    g.insertBefore(FT.el('rect', { 'class': 'gd-plate', x: x0, y: top, width: x1 - x0, height: bot - top, rx: 6 }, g), label);
+    FT.el('path', { 'class': 'gd-banner',
+      d: 'M' + (x0 + 10) + ',' + top + ' H' + (x1 - 10) +
+        ' M' + x0 + ',' + (bot - 8) + ' Q' + x0 + ',' + bot + ' ' + (x0 + 8) + ',' + bot +
+        ' H' + (x1 - 8) + ' Q' + x1 + ',' + bot + ' ' + x1 + ',' + (bot - 8) }, g);
+    var mid = (top + bot) / 2, scale = root ? 1.5 : 1;
+    this.sprig(g, x0 - 6 * scale, mid, false, scale);
+    this.sprig(g, x1 + 6 * scale, mid, true, scale);
+  }
+});
+
 (function (filters) {
   function isLiving(p) {
     return p.life === 'living' && !p.died;
@@ -2872,7 +3012,7 @@ FT.views.living = {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.21.1';
+    version.textContent = 'Version 1.22.0';
     document.getElementById('menu').appendChild(version);
   }
 

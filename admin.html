@@ -342,6 +342,32 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .living-node.root .living-label .nm{font-family:var(--serif);font-size:18px;}
   .living-label .sub{font-size:10.5px;fill:#6d6455;}
   @media (prefers-reduced-motion: reduce){.living-leaves.sway .living-cluster{animation:none;}}
+  #stage[data-view=watercolor]{background:radial-gradient(ellipse at 50% 40%,#FBF7EC,#F1E9D6);}
+  [data-view=watercolor] .living-ground{fill:#b7c393;opacity:.45;}
+  [data-view=watercolor] .living-bark path,[data-view=watercolor] .living-branch{fill:#8c6a4e;stroke:#6b4e37;stroke-opacity:.25;opacity:.92;}
+  [data-view=watercolor] .living-knot{fill:#8c6a4e;}
+  [data-view=watercolor] .living-leaves .living-leaf{opacity:.78;}
+  .wc-blossom path{fill:#F4C3C8;stroke:#E39AA4;stroke-width:.6;opacity:.95;}
+  .wc-blossom .wc-heart{fill:#D9776F;}
+  .wc-node{cursor:pointer;}
+  .wc-label{font-family:var(--serif);font-size:17px;fill:#2b2620;paint-order:stroke;stroke:rgba(249,244,231,.9);stroke-width:5px;stroke-linejoin:round;}
+  .wc-label .amp{fill:#7a6a55;}
+  .wc-node.root .wc-label{font-size:30px;}
+  .wc-node.deceased .wc-label{fill:#6d6455;font-style:italic;}
+  .wc-node:hover .wc-label,.wc-node.hl .wc-label{fill:#7a3e2a;}
+  .wc-swirl{fill:none;stroke:#a79a83;stroke-width:1.3;stroke-linecap:round;}
+  #stage[data-view=gilded]{background:radial-gradient(ellipse at 50% 40%,#2C4A38,#20392B);outline:1.5px solid #C9A55A;outline-offset:-14px;}
+  #stage[data-view=gilded] #ornament-motto,#stage[data-view=gilded] #ornament-story{color:#D9C38F;}
+  [data-view=gilded] .living-ground,[data-view=gilded] .living-knot{display:none;}
+  [data-view=gilded] .living-bark path,[data-view=gilded] .living-branch{fill:none;stroke:#C9A55A;stroke-width:1.4px;stroke-opacity:1;}
+  [data-view=gilded] .living-branch.hl,[data-view=gilded] .living-branch.ft-hover{fill:rgba(201,165,90,.35);}
+  [data-view=gilded] .living-leaves .living-leaf{fill:none!important;stroke:#C9A55A;stroke-width:1.2px;opacity:.9;}
+  [data-view=gilded] .wc-label{fill:#FBF6EA;stroke:#24402F;}
+  [data-view=gilded] .wc-label .amp{fill:#E6D3A3;}
+  [data-view=gilded] .wc-node.deceased .wc-label{fill:#CFC6B0;}
+  [data-view=gilded] .wc-node:hover .wc-label,[data-view=gilded] .wc-node.hl .wc-label{fill:#F3D27A;}
+  .gd-plate{fill:#25412F;}
+  .gd-banner,.gd-sprig path{fill:none;stroke:#C9A55A;stroke-width:1.3;stroke-linecap:round;}
 
   html,body{height:auto;}
   body{display:block;overflow:auto;}
@@ -758,7 +784,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.21.1';
+    version.textContent = 'Version 1.22.0';
     document.getElementById('menu').appendChild(version);
   }
 
