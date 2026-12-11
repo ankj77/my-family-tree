@@ -37,6 +37,19 @@ FT.boot = function (data) {
     (n.children || []).forEach(function (c) { walk(c, n); });
   })(tree, null);
 
+  FT.shapeLink = function (flat) {
+    var cards = FT.linkCards = FT.linkCards || tree.children.slice();
+    var nest = flat ? null : FT.api.nestLink(cards.map(function (c) { return c.id; }), FT.linkEdges);
+    var pick = function (ids) { return (ids || []).map(function (id) { return FT.byId[id]; }); };
+    FT.parentOf = {};
+    tree.children = nest ? pick(nest.roots) : cards;
+    cards.forEach(function (c) {
+      c.children = nest ? pick(nest.children[c.id]) : [];
+      c.spouses = nest && nest.spouse[c.id] ? pick([nest.spouse[c.id]]) : [];
+      c.children.forEach(function (k) { FT.parentOf[k.id] = c; });
+    });
+  };
+
   FT.top = function () {
     return (FT.state.branch && FT.byId[FT.state.branch]) || tree;
   };
@@ -956,6 +969,7 @@ FT.boot = function (data) {
     });
     FT.clearPicks();
     FT.state.depthCap = null;
+    if (FT.linkEdges) FT.shapeLink(id === 'chart');
     FT.render();
     FT.fit();
   };

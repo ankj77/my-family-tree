@@ -96,3 +96,24 @@ assert.strictEqual(api.familyName({ name: 'Bakheta', root_name: 'Ram', known_nam
 assert.strictEqual(api.needsNamePrompt({ can_name: true, known_name: null, nickname: null }), true);
 assert.strictEqual(api.needsNamePrompt({ can_name: true, known_name: 'Seth Das', nickname: null }), false);
 assert.strictEqual(api.needsNamePrompt({ can_name: false, known_name: null, nickname: null }), false);
+
+(function () {
+  var edges = [
+    { from: 'vijay', to: 'ankur', label: 'son' }, { from: 'kanwar', to: 'vijay', label: 'son' },
+    { from: 'chand', to: 'kanwar', label: 'son' }, { from: 'chand', to: 'jug', label: 'son' },
+    { from: 'jug', to: 'praveen', label: 'son' }, { from: 'praveen', to: 'pushkar', label: 'son' }
+  ];
+  var ids = ['ankur', 'vijay', 'kanwar', 'chand', 'jug', 'praveen', 'pushkar'];
+  var nest = api.nestLink(ids, edges);
+  assert.deepStrictEqual(nest.roots, ['chand']);
+  assert.deepStrictEqual(nest.children.chand, ['kanwar', 'jug']);
+  assert.deepStrictEqual(nest.children.vijay, ['ankur']);
+
+  var married = api.nestLink(['ankur', 'ridhi', 'ram', 'neha'], [
+    { from: 'ankur', to: 'ridhi', label: 'married' }, { from: 'ram', to: 'ridhi', label: 'daughter' },
+    { from: 'ram', to: 'neha', label: 'daughter' }
+  ]);
+  assert.deepStrictEqual(married.roots, ['ram']);
+  assert.deepStrictEqual(married.children.ram, ['ridhi', 'neha']);
+  assert.deepStrictEqual(married.spouse, { ridhi: 'ankur' });
+})();

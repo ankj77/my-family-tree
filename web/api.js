@@ -21,6 +21,32 @@
       .then(api.firstHindi, function () { return ''; });
   };
 
+  api.nestLink = function (ids, edges) {
+    var parents = {}, partner = {}, children = {};
+    edges.forEach(function (e) {
+      if (e.label === 'married') { partner[e.from] = e.to; partner[e.to] = e.from; }
+      else parents[e.to] = e.from;
+    });
+    var spouse = {}, folded = {};
+    ids.forEach(function (id) {
+      var other = partner[id];
+      if (!other || folded[id] || spouse[id]) return;
+      var keep = parents[id] || !parents[other] ? id : other;
+      var drop = keep === id ? other : id;
+      spouse[keep] = drop;
+      folded[drop] = keep;
+    });
+    var rep = function (id) { return folded[id] || id; };
+    var roots = [];
+    ids.forEach(function (id) {
+      if (folded[id]) return;
+      var up = parents[id] || parents[spouse[id]];
+      if (up) (children[rep(up)] = children[rep(up)] || []).push(id);
+      else roots.push(id);
+    });
+    return { roots: roots, children: children, spouse: spouse };
+  };
+
   api.pickFamily = function (requested, stored, home, villages) {
     var ids = [];
     villages.forEach(function (v) { v.families.forEach(function (f) { ids.push(f.id); }); });
