@@ -17,6 +17,28 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
       n.livingKids.forEach(count);
     })(root);
     this.crowded = tips > 24;
+    this.tags = [];
+  },
+
+  afterNodes: function () {
+    var placed = [];
+    var hit = function (a, b) {
+      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    };
+    this.tags.slice().sort(function (a, b) { return a.n.y - b.n.y || a.n.x - b.n.x; }).forEach(function (t) {
+      var b = t.tag.getBBox();
+      var box = { x: t.n.x + b.x - 4, y: t.n.y + b.y - 3, w: b.width + 8, h: b.height + 6 };
+      var shifts = [0, -1, 1, -2, 2, -3, 3];
+      for (var i = 0; i < shifts.length; i++) {
+        var dy = shifts[i] * box.h;
+        var moved = { x: box.x, y: box.y + dy, w: box.w, h: box.h };
+        if (!placed.some(function (p) { return hit(p, moved); }) || i === shifts.length - 1) {
+          if (dy) t.tag.setAttribute('transform', 'translate(0,' + dy.toFixed(1) + ')');
+          placed.push(moved);
+          return;
+        }
+      }
+    });
   },
 
   leafCluster: function (parent, n) {
@@ -55,10 +77,12 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     var rotate = tip && this.crowded;
     var deg = (n.ang || 0) * 180 / Math.PI;
     var right = (n.ang || 0) >= 0;
+    var tag = rotate ? g : el('g', { 'class': 'wc-tag' }, g);
+    if (!rotate) this.tags.push({ tag: tag, n: n });
     var label = el('text', rotate
       ? { 'class': 'wc-label', dy: '0.32em', x: right ? 14 : -14, 'text-anchor': right ? 'start' : 'end',
           transform: 'rotate(' + (right ? deg - 90 : deg + 90) + ')' }
-      : { 'class': 'wc-label', 'text-anchor': 'middle', y: tip ? -16 : 6 }, g);
+      : { 'class': 'wc-label', 'text-anchor': 'middle', y: tip ? -16 : 6 }, tag);
     el('tspan', { 'class': 'nm' }, label).textContent = this.shortName(n);
     if (sp) {
       el('tspan', { 'class': 'amp' }, label).textContent = ' & ';
@@ -68,7 +92,7 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
         FT.select(sp.id, n);
       });
     }
-    if (!rotate) this.ornament(g, label, root, tip);
+    if (!rotate) this.ornament(tag, label, root, tip);
     el('title', {}, g).textContent = FT.label(n)[0];
     g.addEventListener('click', function () { FT.select(n.id, n); });
     var hasKids = (n.children || []).length > 0 && !FT.state.place;

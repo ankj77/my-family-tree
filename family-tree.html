@@ -403,7 +403,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.27.0</p>
+    <p class="login-version">Version 1.27.1</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -470,7 +470,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.27.0</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.27.1</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -1334,6 +1334,7 @@ FT.boot = function (data) {
       FT.drawNode(nodes, n);
       FT.kidsAt(n, depth).forEach(function (c) { walk(c, depth + 1); });
     })(top, 0);
+    if (view.afterNodes) view.afterNodes(nodes);
     branchControls(nodes);
     markEnds();
     if (FT.state.picks.length) {
@@ -2303,6 +2304,28 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
       n.livingKids.forEach(count);
     })(root);
     this.crowded = tips > 24;
+    this.tags = [];
+  },
+
+  afterNodes: function () {
+    var placed = [];
+    var hit = function (a, b) {
+      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    };
+    this.tags.slice().sort(function (a, b) { return a.n.y - b.n.y || a.n.x - b.n.x; }).forEach(function (t) {
+      var b = t.tag.getBBox();
+      var box = { x: t.n.x + b.x - 4, y: t.n.y + b.y - 3, w: b.width + 8, h: b.height + 6 };
+      var shifts = [0, -1, 1, -2, 2, -3, 3];
+      for (var i = 0; i < shifts.length; i++) {
+        var dy = shifts[i] * box.h;
+        var moved = { x: box.x, y: box.y + dy, w: box.w, h: box.h };
+        if (!placed.some(function (p) { return hit(p, moved); }) || i === shifts.length - 1) {
+          if (dy) t.tag.setAttribute('transform', 'translate(0,' + dy.toFixed(1) + ')');
+          placed.push(moved);
+          return;
+        }
+      }
+    });
   },
 
   leafCluster: function (parent, n) {
@@ -2341,10 +2364,12 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
     var rotate = tip && this.crowded;
     var deg = (n.ang || 0) * 180 / Math.PI;
     var right = (n.ang || 0) >= 0;
+    var tag = rotate ? g : el('g', { 'class': 'wc-tag' }, g);
+    if (!rotate) this.tags.push({ tag: tag, n: n });
     var label = el('text', rotate
       ? { 'class': 'wc-label', dy: '0.32em', x: right ? 14 : -14, 'text-anchor': right ? 'start' : 'end',
           transform: 'rotate(' + (right ? deg - 90 : deg + 90) + ')' }
-      : { 'class': 'wc-label', 'text-anchor': 'middle', y: tip ? -16 : 6 }, g);
+      : { 'class': 'wc-label', 'text-anchor': 'middle', y: tip ? -16 : 6 }, tag);
     el('tspan', { 'class': 'nm' }, label).textContent = this.shortName(n);
     if (sp) {
       el('tspan', { 'class': 'amp' }, label).textContent = ' & ';
@@ -2354,7 +2379,7 @@ FT.views.watercolor = Object.assign(Object.create(FT.views.living), {
         FT.select(sp.id, n);
       });
     }
-    if (!rotate) this.ornament(g, label, root, tip);
+    if (!rotate) this.ornament(tag, label, root, tip);
     el('title', {}, g).textContent = FT.label(n)[0];
     g.addEventListener('click', function () { FT.select(n.id, n); });
     var hasKids = (n.children || []).length > 0 && !FT.state.place;
@@ -3102,7 +3127,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.27.0';
+    version.textContent = 'Version 1.27.1';
     document.getElementById('menu').appendChild(version);
   }
 
