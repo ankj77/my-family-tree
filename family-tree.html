@@ -130,12 +130,12 @@
   .sheet-status{display:inline-block;margin:4px 0 8px;padding:5px 14px;border-radius:999px;font-size:14px;font-weight:600;}
   .sheet-status.gone{background:#E6E8EE;color:#2E3445;} .sheet-status.alive{background:#E3F0DC;color:#2F6A2A;}
   .sheet-place{margin:2px 0 0;font-size:14px;color:var(--ink);}
-  .sheet-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--edge);}
+  .sheet-row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--edge);}
   .sheet-parents{flex:1 1 auto;min-width:0;} .sheet-parents p,.sheet-rel p{margin:4px 0;font-size:14px;}
   #sheet a[data-goto],#sheet a[data-spouse],.sheet-parents a{color:#2B5A9A;}
-  .sheet-linked{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid #9BB8D6;border-radius:12px;
+  .sheet-linked{flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid #9BB8D6;border-radius:12px;
     background:#EAF2FA;color:#24507E;text-decoration:none;box-shadow:0 2px 6px rgba(40,70,110,.12);}
-  .sheet-linked b{display:block;font-size:14px;} .sheet-linked small{display:block;font-size:12px;color:#4A6584;}
+  .sheet-linked b{display:block;font-size:14px;line-height:1.3;} .sheet-linked small{display:block;font-size:12px;color:#4A6584;}
   .sheet-linked-icon{font-size:22px;}
   .sheet-group{margin:8px 0;font-size:14px;} .sheet-group b{display:block;margin-bottom:4px;}
   .sheet-chips{display:flex;flex-wrap:wrap;gap:6px;}
@@ -446,7 +446,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.32.0</p>
+    <p class="login-version">Version 1.33.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -512,7 +512,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.32.0</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.33.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -832,8 +832,9 @@ FT.boot = function (data) {
         (father ? '<p><b>Father:</b> ' + father + '</p>' : '') +
         (mother ? '<p><b>Mother:</b> ' + mother + '</p>' : '') + '</div>';
       if (linked) {
+        var me = FT.api.me.name || FT.api.me.name_hi || 'You';
         h += '<a class="sheet-linked" href="' + FT.api.linkTreeUrl(FT.api.me.id, p.id) + '"><span class="sheet-linked-icon">\u21c4</span>' +
-          '<span><b>How am I linked?</b><small>View relationship path \u2192</small></span></a>';
+          '<span><b>How ' + esc(me) + ' (you) is linked to ' + esc(FT.label(p)[0]) + '</b><small>View relationship path \u2192</small></span></a>';
       }
       h += '</div>';
     }
@@ -893,7 +894,23 @@ FT.boot = function (data) {
       person.gender === 'male' ? 'var(--rail-m)' : 'var(--rail-unknown)';
     sheet.classList.remove('hidden');
     if (FT.onSheet) FT.onSheet(person, node, sheetBody);
+    explainLink(person);
   };
+
+  FT.relationLine = function (name, summary) {
+    if (!summary || !summary.en) return null;
+    return name + ' is your ' + summary.en + (summary.hi ? ' \u00b7 ' + summary.hi : '') + ' \u2014 view path \u2192';
+  };
+
+  function explainLink(person) {
+    var hint = sheetBody.querySelector('.sheet-linked small');
+    if (!hint || !FT.api || !FT.api.me) return;
+    FT.api.call('GET', '/links/people?a=' + encodeURIComponent(FT.api.me.id) + '&b=' + encodeURIComponent(person.id))
+      .then(function (r) {
+        var line = r.found && FT.relationLine(FT.label(person)[0], r.summary);
+        if (line && FT.state.selected === person.id && hint.isConnected) hint.textContent = line;
+      }, function () {});
+  }
 
   FT.openPerson = function (id) { FT.showFamilyOf(id); };
 
@@ -3372,7 +3389,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.32.0';
+    version.textContent = 'Version 1.33.0';
     document.getElementById('menu').appendChild(version);
   }
 

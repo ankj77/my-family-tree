@@ -309,8 +309,9 @@ FT.boot = function (data) {
         (father ? '<p><b>Father:</b> ' + father + '</p>' : '') +
         (mother ? '<p><b>Mother:</b> ' + mother + '</p>' : '') + '</div>';
       if (linked) {
+        var me = FT.api.me.name || FT.api.me.name_hi || 'You';
         h += '<a class="sheet-linked" href="' + FT.api.linkTreeUrl(FT.api.me.id, p.id) + '"><span class="sheet-linked-icon">\u21c4</span>' +
-          '<span><b>How am I linked?</b><small>View relationship path \u2192</small></span></a>';
+          '<span><b>How ' + esc(me) + ' (you) is linked to ' + esc(FT.label(p)[0]) + '</b><small>View relationship path \u2192</small></span></a>';
       }
       h += '</div>';
     }
@@ -370,7 +371,23 @@ FT.boot = function (data) {
       person.gender === 'male' ? 'var(--rail-m)' : 'var(--rail-unknown)';
     sheet.classList.remove('hidden');
     if (FT.onSheet) FT.onSheet(person, node, sheetBody);
+    explainLink(person);
   };
+
+  FT.relationLine = function (name, summary) {
+    if (!summary || !summary.en) return null;
+    return name + ' is your ' + summary.en + (summary.hi ? ' \u00b7 ' + summary.hi : '') + ' \u2014 view path \u2192';
+  };
+
+  function explainLink(person) {
+    var hint = sheetBody.querySelector('.sheet-linked small');
+    if (!hint || !FT.api || !FT.api.me) return;
+    FT.api.call('GET', '/links/people?a=' + encodeURIComponent(FT.api.me.id) + '&b=' + encodeURIComponent(person.id))
+      .then(function (r) {
+        var line = r.found && FT.relationLine(FT.label(person)[0], r.summary);
+        if (line && FT.state.selected === person.id && hint.isConnected) hint.textContent = line;
+      }, function () {});
+  }
 
   FT.openPerson = function (id) { FT.showFamilyOf(id); };
 
