@@ -150,6 +150,7 @@
   #view-picker button[data-view=poster]{background:#FFFFFF;border-color:#C9CFD8;border-left:5px solid #4F7CAC;border-right:5px solid #C2577A;color:#3C4A5C;}
   #view-picker button[aria-checked=true]{font-weight:700;box-shadow:inset 0 0 0 2px currentColor;}
   #view-picker .badge{margin-left:6px;padding:2px 8px;border-radius:999px;background:#C9A55A;color:#25412F;font-size:12px;font-family:var(--font);}
+  #controls button.save{background:var(--accent,#2F6A2A);border-color:transparent;color:#fff;font-weight:600;}
   #controls button.busy{opacity:.6;cursor:progress;}
   #controls .ctl-switch{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;}
   #living-only{width:20px;height:20px;accent-color:var(--living);cursor:pointer;}
@@ -403,7 +404,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.27.1</p>
+    <p class="login-version">Version 1.27.2</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -464,13 +465,12 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <label class="ctl-switch"><input id="living-only" type="checkbox"> Living members only</label>
   </div>
   <div class="ctl-group">
-    <span class="ctl-title">Download:</span>
-    <button id="save-image" type="button" title="Download the tree on screen as a picture">🖼️ Image</button>
-    <button id="save-pdf" type="button" title="Download the tree on screen as a PDF">📄 PDF</button>
+    <button id="save-image" class="save" type="button" title="Download the tree on screen as a picture">⬇️ Download image</button>
+    <button id="save-pdf" class="save" type="button" title="Download the tree on screen as a PDF">⬇️ Download PDF</button>
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.27.1</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.27.2</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -3127,7 +3127,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.27.1';
+    version.textContent = 'Version 1.27.2';
     document.getElementById('menu').appendChild(version);
   }
 
