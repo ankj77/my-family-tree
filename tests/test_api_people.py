@@ -32,6 +32,13 @@ class TestViewing(ApiCase):
         self.assertEqual(self.get("/families/pugthala/tree").status_code, 403)
         self.assertTrue(next(p for p in people if p["id"] == "amit")["has_account"])
 
+    def test_village_counts_only_people_the_reader_may_see(self):
+        self.query("UPDATE people SET origin_village_id='pugthala' WHERE id='bash'")
+        self.login("amit")
+        counts = {v["id"]: v["people_from"] for v in self.get("/villages").get_json()}
+        self.assertEqual(counts["pugthala"], 0)
+        self.assertEqual(counts["kakroi"], 1)
+
     def test_people_carry_their_home_tree(self):
         self.login("mohan")
         homes = {p["id"]: p["home_family"] for p in self.get("/people").get_json()}

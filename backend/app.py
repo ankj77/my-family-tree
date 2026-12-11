@@ -361,7 +361,8 @@ def list_villages():
              "nickname": f.get("nickname")}
             for f in graph.families.values() if f["village_id"] == village["id"] and f["id"] in readable
         ]
-        people_from = sum(1 for row in graph.people.values() if row.get("origin_village_id") == village["id"])
+        people_from = sum(1 for pid, row in graph.people.items()
+                          if row.get("origin_village_id") == village["id"] and access.can_read_person(pid))
         out.append(dict(village, families=families, people_from=people_from))
     return jsonify(out)
 
