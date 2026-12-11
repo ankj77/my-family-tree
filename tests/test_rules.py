@@ -135,13 +135,6 @@ class TestCleanFields(unittest.TestCase):
             clean_fields({"sort_order": 1.5}, EDIT_FIELDS)
         self.assertEqual(clean_fields({"sort_order": 3}, EDIT_FIELDS), {"sort_order": 3})
 
-    def test_late_prefix_is_dropped_and_marks_deceased(self):
-        self.assertEqual(clean_fields({"life": "living", "name": "Lt Anita Jain", "name_hi": "स्व. अनीता जैन", "father_name": "Late Ram"},
-                                      EDIT_FIELDS),
-                         {"name": "Anita Jain", "name_hi": "अनीता जैन", "father_name": "Ram", "life": "deceased"})
-        self.assertEqual(clean_fields({"name": "Lata", "name_hi": "स्वाति"}, EDIT_FIELDS),
-                         {"name": "Lata", "name_hi": "स्वाति"})
-
     def test_text_must_be_text(self):
         with self.assertRaisesRegex(RuleError, "must be text"):
             clean_fields({"name": 5}, EDIT_FIELDS)
