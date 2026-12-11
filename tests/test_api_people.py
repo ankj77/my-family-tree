@@ -78,7 +78,7 @@ class TestViewing(ApiCase):
 class TestAdding(ApiCase):
     def test_add_child(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "jagdish", "name": "Kiran", "gender": "female"})
+        r = self.post("/people", {"as": "child", "parent_id": "jagdish", "name": "Kiran", "gender": "female", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(r.get_json()["id"], "kiran")
         row = self.query("SELECT family_id, father_id, mother_id FROM people WHERE id='kiran'")[0]
@@ -90,51 +90,59 @@ class TestAdding(ApiCase):
 
     def test_add_child_under_in_law_goes_to_partner_family(self):
         self.login("mohan")
-        r = self.post("/people", {"as": "child", "parent_id": "sita", "name": "Ravi"})
+        r = self.post("/people", {"as": "child", "parent_id": "sita", "name": "Ravi", "gender": "male", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         row = self.query("SELECT family_id, father_id, mother_id FROM people WHERE id='ravi'")[0]
         self.assertEqual(row, {"family_id": "bakheta", "father_id": "mohan", "mother_id": "sita"})
 
     def test_hindi_only_name(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "amit", "name_hi": "अंकुर"})
+        r = self.post("/people", {"as": "child", "parent_id": "amit", "name_hi": "अंकुर", "gender": "male", "life": "living"})
         self.assertEqual(r.get_json()["id"], "person")
-        r = self.post("/people", {"as": "child", "parent_id": "amit", "name_hi": "पवन"})
+        r = self.post("/people", {"as": "child", "parent_id": "amit", "name_hi": "पवन", "gender": "male", "life": "living"})
         self.assertEqual(r.get_json()["id"], "person_2")
+
+    def test_gender_and_life_are_required(self):
+        self.login("jagdish")
+        r = self.post("/people", {"as": "child", "parent_id": "amit", "name": "Kiran", "life": "living"})
+        self.assertEqual(r.status_code, 409)
+        r = self.post("/people", {"as": "child", "parent_id": "amit", "name": "Kiran", "gender": "female"})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(self.patch("/people/amit", {"gender": None}).status_code, 409)
 
     def test_no_name_is_refused(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "amit"})
+        r = self.post("/people", {"as": "child", "parent_id": "amit", "gender": "male", "life": "living"})
         self.assertEqual(r.status_code, 409)
         self.assertEqual(self.query("SELECT COUNT(*) AS n FROM people")[0]["n"], 9)
 
     def test_outside_family_is_forbidden(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "bash", "name": "X"})
+        r = self.post("/people", {"as": "child", "parent_id": "bash", "name": "X", "gender": "male", "life": "living"})
         self.assertEqual(r.status_code, 403)
 
     def test_add_spouse(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Pooja", "father_name": "Dev"})
+        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Pooja", "father_name": "Dev", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(self.query("SELECT gender FROM people WHERE id='pooja'")[0]["gender"], "female")
         self.assertEqual(self.query("SELECT husband_id, wife_id FROM marriages WHERE wife_id='pooja'"),
                          [{"husband_id": "amit", "wife_id": "pooja"}])
-        again = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Other"})
+        again = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Other", "life": "living"})
         self.assertEqual(again.status_code, 409)
 
     def test_wife_added_later_becomes_mother_of_his_children(self):
         self.login("mohan")
-        dev = self.post("/people", {"as": "child", "parent_id": "ram", "name": "Dev", "gender": "male"}).get_json()["id"]
-        lone = self.post("/people", {"as": "child", "parent_id": dev, "name": "Lala"}).get_json()["id"]
+        dev = self.post("/people", {"as": "child", "parent_id": "ram", "name": "Dev", "gender": "male", "life": "living"}).get_json()["id"]
+        lone = self.post("/people", {"as": "child", "parent_id": dev, "name": "Lala", "gender": "male", "life": "living"}).get_json()["id"]
         self.assertIsNone(self.query("SELECT mother_id FROM people WHERE id=%s", (lone,))[0]["mother_id"])
-        r = self.post("/people", {"as": "spouse", "spouse_id": dev, "name": "Kamla"})
+        r = self.post("/people", {"as": "spouse", "spouse_id": dev, "name": "Kamla", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(self.query("SELECT mother_id FROM people WHERE id=%s", (lone,))[0]["mother_id"], r.get_json()["id"])
 
     def test_spouse_with_born_in_family_is_unlinked(self):
         self.login("mohan")
-        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Pooja", "family_id": "pugthala"})
+        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Pooja", "family_id": "pugthala", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         row = self.query("SELECT family_id, status FROM people WHERE id='pooja'")[0]
         self.assertEqual(row, {"family_id": "pugthala", "status": "needs-parent"})
@@ -143,7 +151,7 @@ class TestAdding(ApiCase):
 
     def test_spouse_same_gender_refused(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Raj", "gender": "male"})
+        r = self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Raj", "gender": "male", "life": "living"})
         self.assertEqual(r.status_code, 409)
 
     def test_bad_kind(self):
@@ -154,10 +162,10 @@ class TestAdding(ApiCase):
 class TestEditing(ApiCase):
     def test_add_father_of_married_in_husband_starts_a_tree_in_his_village(self):
         self.login("jagdish")
-        kid = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran"}).get_json()["id"]
-        self.assertEqual(self.post("/people/vikram/father", {"name": "Dev"}).status_code, 409)
+        kid = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran", "gender": "male", "life": "living"}).get_json()["id"]
+        self.assertEqual(self.post("/people/vikram/father", {"name": "Dev", "life": "living"}).status_code, 409)
         self.patch("/people/vikram", {"origin_village_id": "kakroi"})
-        r = self.post("/people/vikram/father", {"name": "Dev"})
+        r = self.post("/people/vikram/father", {"name": "Dev", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(r.get_json()["family_id"], "kakroi")
         self.assertEqual(self.get("/families/kakroi/tree").status_code, 403)
@@ -170,19 +178,19 @@ class TestEditing(ApiCase):
         self.assertEqual([c["id"] for c in tree["children"][0]["children"]], [kid])
         bakheta = self.get("/families/bakheta/tree").get_json()["tree"]
         self.assertIsNotNone(find(bakheta, kid))
-        self.assertEqual(self.post("/people/vikram/father", {"name": "Again"}).status_code, 409)
+        self.assertEqual(self.post("/people/vikram/father", {"name": "Again", "life": "living"}).status_code, 409)
 
     def test_add_father_above_root_makes_him_root(self):
         self.login("mohan")
-        r = self.post("/people/ram/father", {"name": "Dada"})
+        r = self.post("/people/ram/father", {"name": "Dada", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(self.get("/families/bakheta/tree").get_json()["tree"]["name"], "Dada")
 
     def test_add_father_refused_when_linked_through_mother(self):
         self.login("mohan")
-        kid = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran"}).get_json()["id"]
+        kid = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran", "gender": "male", "life": "living"}).get_json()["id"]
         self.assertEqual(self.patch("/people/%s" % kid, {"father_id": None, "family_id": "bakheta"}).status_code, 200)
-        r = self.post("/people/%s/father" % kid, {"name": "X"})
+        r = self.post("/people/%s/father" % kid, {"name": "X", "life": "living"})
         self.assertEqual(r.status_code, 409)
         self.assertIn("through the mother", r.get_json()["error"])
 
@@ -319,14 +327,14 @@ class TestScope(ApiCase):
 
     def test_child_of_daughter_stays_out_of_her_family_when_father_has_none(self):
         self.login("mohan")
-        r = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran", "gender": "female"})
+        r = self.post("/people", {"as": "child", "parent_id": "neha", "name": "Kiran", "gender": "female", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         row = self.query("SELECT family_id, father_id, mother_id FROM people WHERE id='kiran'")[0]
         self.assertEqual(row, {"family_id": None, "father_id": "vikram", "mother_id": "neha"})
 
     def test_child_under_pugthala_wife_joins_fathers_family(self):
         self.login("jagdish")
-        r = self.post("/people", {"as": "child", "parent_id": "rashmi", "name": "Tara", "gender": "female"})
+        r = self.post("/people", {"as": "child", "parent_id": "rashmi", "name": "Tara", "gender": "female", "life": "living"})
         self.assertEqual(r.status_code, 201, r.get_json())
         row = self.query("SELECT family_id, father_id, mother_id FROM people WHERE id='tara'")[0]
         self.assertEqual(row, {"family_id": "bakheta", "father_id": "jagdish", "mother_id": "rashmi"})
@@ -336,7 +344,7 @@ class TestScope(ApiCase):
 class TestSpouseIsNotABloodRelative(ApiCase):
     def test_wife_cannot_be_given_her_husbands_father(self):
         self.login("mohan")
-        self.assertEqual(self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Sheela"}).status_code, 201)
+        self.assertEqual(self.post("/people", {"as": "spouse", "spouse_id": "amit", "name": "Sheela", "life": "living"}).status_code, 201)
         r = self.patch("/people/sheela", {"father_id": "jagdish"})
         self.assertEqual(r.status_code, 409, r.get_json())
         self.assertIn("blood relatives", r.get_json()["error"])
@@ -347,7 +355,7 @@ class TestDeletingASpouseRemovesTheMarriage(ApiCase):
         self.login("mohan")
         self.assertEqual(self.delete("/people/vikram").status_code, 200)
         self.assertEqual(list(self.query("SELECT * FROM marriages WHERE wife_id='neha'")), [])
-        self.assertEqual(self.post("/people", {"as": "spouse", "spouse_id": "neha", "name": "Rohit"}).status_code, 201)
+        self.assertEqual(self.post("/people", {"as": "spouse", "spouse_id": "neha", "name": "Rohit", "life": "living"}).status_code, 201)
 
 
 class TestKnownAs(ApiCase):

@@ -23,7 +23,7 @@ CREATE TABLE people (
   mother_name VARCHAR(200) NULL,
   name VARCHAR(200) NULL,
   name_hi VARCHAR(200) NULL,
-  gender ENUM('male','female') NULL,
+  gender ENUM('male','female') NOT NULL,
   life ENUM('living','deceased') NOT NULL DEFAULT 'living',
   born VARCHAR(100) NULL,
   died VARCHAR(100) NULL,

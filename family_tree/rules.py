@@ -19,6 +19,7 @@ CHOICES = {
     "life": {"living", "deceased"},
     "status": {"uncertain", "needs-parent", "gap"},
 }
+REQUIRED = {"gender": "Choose male or female", "life": "Choose living or deceased"}
 LINK_FIELDS = ("father_id", "mother_id", "family_id")
 EDIT_FIELDS = tuple(TEXT_FIELDS) + tuple(CHOICES) + ("sort_order", "origin_village_id")
 
@@ -36,8 +37,8 @@ def clean_fields(data: dict, allowed) -> dict:
         if isinstance(value, str):
             value = value.strip() or None
         if value is None:
-            if key == "life":
-                raise RuleError("life must be living or deceased")
+            if key in REQUIRED:
+                raise RuleError(REQUIRED[key])
             out[key] = None
             continue
         if key in TEXT_FIELDS:

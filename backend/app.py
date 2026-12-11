@@ -341,6 +341,12 @@ def parent_families(graph, access, pid):
     return out
 
 
+def require_known(fields, keys):
+    for key in keys:
+        if not fields.get(key):
+            raise RuleError(rules.REQUIRED[key])
+
+
 def clean_person_fields(graph, data, allowed):
     fields = rules.clean_fields(data, allowed)
     village = fields.get("origin_village_id")
@@ -596,6 +602,7 @@ def create_person():
         raise ApiError(403, "You cannot edit %s" % name_of(graph, anchor))
     allowed = rules.EDIT_FIELDS + (("family_id",) if kind == "spouse" else ())
     fields = clean_person_fields(graph, data, allowed)
+    require_known(fields, ("gender", "life") if kind == "child" else ("life",))
     if kind == "child":
         fields.update(child_links(graph, anchor))
     else:
@@ -647,6 +654,7 @@ def add_father(pid):
         family_id = naming.slug(name, set(graph.families), fallback="family")
         db.insert_rows(cur, "families", [{"id": family_id, "village_id": village_id, "name": name}])
         log(cur, actor, None, "family_create", None, {"family": family_id, "name": name, "village": village_id})
+    require_known(fields, ("life",))
     father = naming.slug(fields.get("name") or fields.get("name_hi") or "", set(graph.people))
     fields.update(id=father, gender="male", family_id=family_id, status=child.get("status"), updated_by=actor)
     db.insert_rows(cur, "people", [fields])

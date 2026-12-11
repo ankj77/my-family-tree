@@ -9,8 +9,8 @@
     father_id: 'Father', mother_id: 'Mother'
   };
   var CHOICES = {
-    gender: [['', '—'], ['male', 'Male'], ['female', 'Female']],
-    life: [['living', 'Living'], ['deceased', 'Deceased']],
+    gender: [['', 'Choose…'], ['male', 'Male'], ['female', 'Female']],
+    life: [['', 'Choose…'], ['living', 'Living'], ['deceased', 'Deceased']],
     address_country: [['', '—'], ['India', 'Yes, in India'], ['Outside India', 'No, outside India']],
     address_state: [['', '—']].concat(['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa',
       'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
@@ -90,7 +90,8 @@
     }
     var label = '<label>' + esc(LABELS[name] || name);
     if (choices) {
-      return label + '<select name="' + name + '">' + choices.map(function (c) {
+      var must = name === 'gender' || name === 'life' ? ' required' : '';
+      return label + '<select name="' + name + '"' + must + '>' + choices.map(function (c) {
         return '<option value="' + esc(c[0]) + '"' + (String(c[0]) === String(v) ? ' selected' : '') + '>' +
           esc(c[1]) + '</option>';
       }).join('') + '</select></label>';
@@ -258,19 +259,19 @@
         }, back, person.edit || {});
       }, function (err) { body.insertAdjacentHTML('beforeend', '<p class="form-msg">' + esc(err.message) + '</p>'); });
     } else if (kind === 'child') {
-      openForm(body, formHtml('Add a child of ' + nameOf(person), NEW_CHILD, { life: 'living' }, {}, 'Add'), function (values) {
+      openForm(body, formHtml('Add a child of ' + nameOf(person), NEW_CHILD, {}, {}, 'Add'), function (values) {
         return api.call('POST', '/people', Object.assign({ as: 'child', parent_id: person.id }, values))
           .then(function (r) { api.reloadAt(r.id); });
       }, back);
     } else if (kind === 'spouse') {
       var gender = person.gender === 'male' ? 'female' : person.gender === 'female' ? 'male' : '';
       openForm(body, formHtml(spouseLabel(person) + ' for ' + nameOf(person), NEW_SPOUSE,
-        { gender: gender, life: 'living' }, { family_id: familyOptions(), origin_village_id: edit.villageOptions(api.villages || []) }, 'Add'), function (values) {
+        { gender: gender }, { family_id: familyOptions(), origin_village_id: edit.villageOptions(api.villages || []) }, 'Add'), function (values) {
         return api.call('POST', '/people', Object.assign({ as: 'spouse', spouse_id: person.id }, values))
           .then(function (r) { api.reloadAt(r.id); });
       }, back);
     } else if (kind === 'father') {
-      openForm(body, formHtml('Add the father of ' + nameOf(person), NEW_FATHER, { life: 'living' }, {}, 'Add'), function (values) {
+      openForm(body, formHtml('Add the father of ' + nameOf(person), NEW_FATHER, {}, {}, 'Add'), function (values) {
         return api.call('POST', path + '/father', values).then(function (r) {
           location.assign(location.pathname + api.urlFor(r.family_id, person.id));
         });

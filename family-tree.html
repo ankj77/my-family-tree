@@ -420,7 +420,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.29.2</p>
+    <p class="login-version">Version 1.30.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -486,7 +486,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.29.2</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.30.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -3303,7 +3303,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.29.2';
+    version.textContent = 'Version 1.30.0';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -3500,8 +3500,8 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     father_id: 'Father', mother_id: 'Mother'
   };
   var CHOICES = {
-    gender: [['', '—'], ['male', 'Male'], ['female', 'Female']],
-    life: [['living', 'Living'], ['deceased', 'Deceased']],
+    gender: [['', 'Choose…'], ['male', 'Male'], ['female', 'Female']],
+    life: [['', 'Choose…'], ['living', 'Living'], ['deceased', 'Deceased']],
     address_country: [['', '—'], ['India', 'Yes, in India'], ['Outside India', 'No, outside India']],
     address_state: [['', '—']].concat(['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa',
       'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
@@ -3581,7 +3581,8 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     }
     var label = '<label>' + esc(LABELS[name] || name);
     if (choices) {
-      return label + '<select name="' + name + '">' + choices.map(function (c) {
+      var must = name === 'gender' || name === 'life' ? ' required' : '';
+      return label + '<select name="' + name + '"' + must + '>' + choices.map(function (c) {
         return '<option value="' + esc(c[0]) + '"' + (String(c[0]) === String(v) ? ' selected' : '') + '>' +
           esc(c[1]) + '</option>';
       }).join('') + '</select></label>';
@@ -3749,19 +3750,19 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
         }, back, person.edit || {});
       }, function (err) { body.insertAdjacentHTML('beforeend', '<p class="form-msg">' + esc(err.message) + '</p>'); });
     } else if (kind === 'child') {
-      openForm(body, formHtml('Add a child of ' + nameOf(person), NEW_CHILD, { life: 'living' }, {}, 'Add'), function (values) {
+      openForm(body, formHtml('Add a child of ' + nameOf(person), NEW_CHILD, {}, {}, 'Add'), function (values) {
         return api.call('POST', '/people', Object.assign({ as: 'child', parent_id: person.id }, values))
           .then(function (r) { api.reloadAt(r.id); });
       }, back);
     } else if (kind === 'spouse') {
       var gender = person.gender === 'male' ? 'female' : person.gender === 'female' ? 'male' : '';
       openForm(body, formHtml(spouseLabel(person) + ' for ' + nameOf(person), NEW_SPOUSE,
-        { gender: gender, life: 'living' }, { family_id: familyOptions(), origin_village_id: edit.villageOptions(api.villages || []) }, 'Add'), function (values) {
+        { gender: gender }, { family_id: familyOptions(), origin_village_id: edit.villageOptions(api.villages || []) }, 'Add'), function (values) {
         return api.call('POST', '/people', Object.assign({ as: 'spouse', spouse_id: person.id }, values))
           .then(function (r) { api.reloadAt(r.id); });
       }, back);
     } else if (kind === 'father') {
-      openForm(body, formHtml('Add the father of ' + nameOf(person), NEW_FATHER, { life: 'living' }, {}, 'Add'), function (values) {
+      openForm(body, formHtml('Add the father of ' + nameOf(person), NEW_FATHER, {}, {}, 'Add'), function (values) {
         return api.call('POST', path + '/father', values).then(function (r) {
           location.assign(location.pathname + api.urlFor(r.family_id, person.id));
         });
