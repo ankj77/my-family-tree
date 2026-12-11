@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 
 from family_tree.graph import Graph
@@ -19,6 +20,8 @@ CHOICES = {
     "life": {"living", "deceased"},
     "status": {"uncertain", "needs-parent", "gap"},
 }
+NAME_FIELDS = ("name", "name_hi", "father_name", "mother_name")
+LATE_PREFIX = re.compile(r"^(?:(?:lt|late|swargiya)\.?\s+|स्व\.\s*|स्वर्गीय\s+)", re.IGNORECASE)
 LINK_FIELDS = ("father_id", "mother_id", "family_id")
 EDIT_FIELDS = tuple(TEXT_FIELDS) + tuple(CHOICES) + ("sort_order", "origin_village_id")
 
@@ -32,6 +35,7 @@ def clean_fields(data: dict, allowed) -> dict:
     if unknown:
         raise RuleError("Unknown field(s): %s" % ", ".join(sorted(unknown)))
     out = {}
+    late = False
     for key, value in data.items():
         if isinstance(value, str):
             value = value.strip() or None
@@ -53,7 +57,13 @@ def clean_fields(data: dict, allowed) -> dict:
                 raise RuleError("sort_order must be a whole number")
         elif not isinstance(value, str):
             raise RuleError("%s must be an id" % key)
+        if key in NAME_FIELDS:
+            bare = LATE_PREFIX.sub("", value).strip()
+            late = late or (bare != value and key in ("name", "name_hi"))
+            value = bare or None
         out[key] = value
+    if late and "life" in allowed:
+        out["life"] = "deceased"
     return out
 
 
