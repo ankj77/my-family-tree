@@ -473,12 +473,11 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       v.families.forEach(function (f) { trees[f.id] = api.treeLabel(v, f); });
     });
     return people.filter(function (p) {
-      return p.home_family !== currentFamily && !(shown && shown[p.id]);
+      return trees[p.home_family] && p.home_family !== currentFamily && !(shown && shown[p.id]);
     }).map(function (p) {
-      var where = trees[p.home_family] || p.village || 'Village not recorded';
       return { id: p.id, name: p.name, name_hi: p.name_hi,
-               tree: [p.relation, where].filter(Boolean).join(' · '),
-               url: trees[p.home_family] ? api.urlFor(p.home_family, p.id) : null };
+               tree: [p.relation, trees[p.home_family]].filter(Boolean).join(' · '),
+               url: api.urlFor(p.home_family, p.id) };
     });
   };
 
@@ -799,7 +798,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.24.0';
+    version.textContent = 'Version 1.24.1';
     document.getElementById('menu').appendChild(version);
   }
 
