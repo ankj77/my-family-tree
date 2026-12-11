@@ -273,66 +273,73 @@ FT.boot = function (data) {
       esc(p[which]) + '</a>';
   }
 
-  function sheetHtml(p, owner) {
-    var h = '';
-    if (p.photo) h += '<img class="sheet-photo" src="' + esc(p.photo) + '" alt="">';
-    if (p.name) h += '<h3>' + esc(p.name) + '</h3>';
-    if (p.name_hi) h += '<p class="sheet-hi">' + esc(p.name_hi) + '</p>';
-    var rows = '';
-    if (p.father) rows += '<dt>Father</dt><dd>' + parentText(p, 'father') + '</dd>';
-    if (p.mother) rows += '<dt>Mother</dt><dd>' + parentText(p, 'mother') + '</dd>';
-    if (p.born) rows += '<dt>Born</dt><dd>' + esc(p.born) + '</dd>';
-    if (p.died) rows += '<dt>Died</dt><dd>' + esc(p.died) + '</dd>';
-    if (p.life || p.died) {
-      rows += '<dt>Status</dt><dd>' +
-        (FT.isDeceased(p) ? 'Deceased' : 'Living') + '</dd>';
+  function chips(list) {
+    return '<span class="sheet-chips">' + list.map(function (c) {
+      return '<a href="#" class="sheet-chip" data-goto="' + esc(c.id) + '">' + esc(FT.label(c)[0]) + '</a>';
+    }).join('') + '</span>';
+  }
+
+  function parentLine(p, owner, which) {
+    var parent = p === owner ? FT.parentOf[owner.id] : null;
+    if (parent) {
+      var both = FT.parentsOf(owner);
+      var x = both[which];
+      if (x && x.id) return x === parent ? personRef(x.id) : spouseRef(x, parent);
     }
+    return p[which] ? parentText(p, which) : '';
+  }
+
+  function sheetHtml(p, owner) {
+    var h = '<div class="sheet-head">';
+    if (p.photo) h += '<img class="sheet-photo" src="' + esc(p.photo) + '" alt="">';
+    h += '<h3>' + esc(p.name || p.name_hi || '') + '</h3>';
+    if (p.name_hi && p.name) h += '<p class="sheet-hi">' + esc(p.name_hi) + '</p>';
+    var gone = FT.isDeceased(p);
+    var span = [p.born, p.died].filter(Boolean).join(' \u2013 ');
+    h += '<span class="sheet-status ' + (gone ? 'gone' : 'alive') + '">' + (gone ? '\ud83d\udd4a\ufe0f Deceased' : '\ud83c\udf31 Living') +
+      (span ? ' \u00b7 ' + esc(span) : '') + '</span>';
+    var origin = FT.originText(p);
+    if (origin) h += '<p class="sheet-place">\ud83d\udccd ' + esc(origin) + '</p>';
+    h += '</div>';
+
+    var father = parentLine(p, owner, 'father'), mother = parentLine(p, owner, 'mother');
+    var linked = FT.api && FT.api.me && !FT.api.me.guest && FT.api.me.id !== p.id;
+    if (father || mother || linked) {
+      h += '<div class="sheet-row"><div class="sheet-parents">' +
+        (father ? '<p><b>Father:</b> ' + father + '</p>' : '') +
+        (mother ? '<p><b>Mother:</b> ' + mother + '</p>' : '') + '</div>';
+      if (linked) {
+        h += '<a class="sheet-linked" href="' + FT.api.linkTreeUrl(FT.api.me.id, p.id) + '"><span class="sheet-linked-icon">\u21c4</span>' +
+          '<span><b>How am I linked?</b><small>View relationship path \u2192</small></span></a>';
+      }
+      h += '</div>';
+    }
+
+    var rel = '';
+    if (p !== owner) {
+      rel += '<p><b>Spouse:</b> ' + personRef(owner.id) + '</p>';
+    } else if (owner.spouses && owner.spouses.length) {
+      rel += '<p><b>Spouse:</b> ' + owner.spouses.map(function (x) { return spouseRef(x, owner); }).join(', ') + '</p>';
+    } else if (owner.placeholder) {
+      rel += '<p><b>Spouse:</b> <em>not recorded</em></p>';
+    }
+    var kids = owner.children || [];
+    if (kids.length) rel += '<div class="sheet-group"><b>Children (' + kids.length + '):</b>' + chips(kids) + '</div>';
+    var parent = p === owner ? FT.parentOf[owner.id] : null;
+    var siblings = parent ? parent.children.filter(function (c) { return c !== owner; }) : [];
+    [['male', 'Brothers'], ['female', 'Sisters']].forEach(function (g) {
+      var group = siblings.filter(function (c) { return c.gender === g[0]; });
+      if (group.length) rel += '<div class="sheet-group"><b>' + g[1] + ' (' + group.length + '):</b>' + chips(group) + '</div>';
+    });
+    if (rel) h += '<div class="sheet-rel">' + rel + '</div>';
+
+    var rows = '';
     ADDRESS_ROWS.forEach(function (r) {
       var v = (p.address || {})[r[0]];
       if (v) rows += '<dt>' + r[1] + '</dt><dd>' + esc(v) + '</dd>';
     });
-    var origin = FT.originText(p);
-    if (origin) {
-      rows += '<dt>Origin</dt><dd>' + esc(origin) +
-        (p.origin_inherited ? ' <em>(family line)</em>' : '') + '</dd>';
-    }
     if (p.note) rows += '<dt>Note</dt><dd>' + esc(p.note) + '</dd>';
-    if (rows) h += '<dl>' + rows + '</dl>';
-    if (FT.api && FT.api.me && !FT.api.me.guest && FT.api.me.id !== p.id) {
-      h += '<p><a class="sheet-linked" href="' + FT.api.linkTreeUrl(FT.api.me.id, p.id) + '">How am I linked?</a></p>';
-    }
-
-    var rel = '';
-    var parent = p === owner ? FT.parentOf[owner.id] : null;
-    if (parent) {
-      var both = FT.parentsOf(owner);
-      var parentRefs = [both.father, both.mother].filter(Boolean).map(function (x) {
-        return x === parent ? personRef(x.id) : spouseRef(x, parent);
-      });
-      rel += '<div><span>Parents</span> ' + parentRefs.join(', ') + '</div>';
-    }
-    if (p !== owner) {
-      rel += '<div><span>Spouse</span> ' + personRef(owner.id) + '</div>';
-    } else if (owner.spouses && owner.spouses.length) {
-      rel += '<div><span>Spouse</span> ' +
-        owner.spouses.map(function (s) { return spouseRef(s, owner); }).join(', ') + '</div>';
-    } else if (owner.placeholder) {
-      rel += '<div><span>Spouse</span> <em>not recorded</em></div>';
-    }
-    var kids = owner.children || [];
-    if (kids.length) {
-      rel += '<div><span>Children</span> ' +
-        kids.map(function (c) { return personRef(c.id); }).join(', ') + '</div>';
-    }
-    var siblings = parent ? parent.children.filter(function (c) { return c !== owner; }) : [];
-    [['male', 'Brothers'], ['female', 'Sisters']].forEach(function (g) {
-      var group = siblings.filter(function (c) { return c.gender === g[0]; });
-      if (group.length) {
-        rel += '<div><span>' + g[1] + '</span> ' +
-          group.map(function (c) { return personRef(c.id); }).join(', ') + '</div>';
-      }
-    });
-    if (rel) h += '<div class="sheet-rel">' + rel + '</div>';
+    if (rows) h += '<dl class="sheet-more">' + rows + '</dl>';
     return h;
   }
 

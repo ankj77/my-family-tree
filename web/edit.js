@@ -292,13 +292,26 @@
   function buttonHtml(kind, person) {
     if (kind === 'pending') return '<button type="button" disabled>Deletion pending</button>';
     if (kind === 'blocked') {
-      return '<button type="button" disabled title="' + esc(person.delete_reason) + '">Delete</button>' +
-        '<p class="sheet-why">' + esc(person.delete_reason) + '</p>';
+      return '<button type="button" class="act-delete" disabled title="' + esc(person.delete_reason) + '">\ud83d\uddd1 Delete</button>' +
+        '<p class="sheet-why">\u24d8 ' + esc(person.delete_reason) + '</p>';
     }
-    var labels = { edit: 'Edit', child: 'Add child', spouse: spouseLabel(person), father: 'Add father',
-      'delete': 'Delete', request: 'Request delete' };
-    return '<button type="button" data-act="' + kind + '">' + esc(labels[kind]) + '</button>';
+    var labels = { edit: '\u270e Edit', child: '+ Add child', spouse: '+ ' + spouseLabel(person), father: '+ Add father',
+      'delete': '\ud83d\uddd1 Delete', request: '\ud83d\uddd1 Request delete' };
+    return '<button type="button" class="act-' + kind + '" data-act="' + kind + '">' + esc(labels[kind]) + '</button>';
   }
+
+  edit.treeTitle = function (text) {
+    var born = /^Born in (.+) family$/.exec(text), married = /^Married into (.+) family$/.exec(text);
+    if (born) return 'View ' + born[1] + ' birth family tree';
+    if (married) return 'View ' + married[1] + ' family tree';
+    return text;
+  };
+
+  edit.treeHint = function (text, name) {
+    if (/^Born in /.test(text)) return 'Switch to ' + name + '\u2019s birth family lineage';
+    if (/^Married into /.test(text)) return name + ' married into this family';
+    return 'Open that family tree';
+  };
 
   edit.onSheet = function (person, node, body) {
     var hasSpouse = person !== node || (node.spouses || []).length > 0;
@@ -306,7 +319,8 @@
     var links = (person.links || []).filter(function (l) { return l.family_id !== FT.api.familyId; });
     if (links.length) {
       html += '<div class="sheet-links">' + links.map(function (l) {
-        return '<a href="' + esc(FT.api.urlFor(l.family_id, person.id)) + '">' + esc(l.text) + ' →</a>';
+        return '<a class="sheet-tree" href="' + esc(FT.api.urlFor(l.family_id, person.id)) + '"><span class="sheet-tree-icon">\ud83c\udf33</span>' +
+          '<span><b>' + esc(edit.treeTitle(l.text)) + ' \u2192</b><small>' + esc(edit.treeHint(l.text, nameOf(person))) + '</small></span></a>';
       }).join('') + '</div>';
     }
     var actions = edit.actionsFor(person, hasSpouse);

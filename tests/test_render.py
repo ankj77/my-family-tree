@@ -384,9 +384,9 @@ class TestCoupleCard(unittest.TestCase):
 class TestSheetRendersLifeStatus(unittest.TestCase):
     def test_sheet_renders_life_status(self):
         html = _payload_html()
-        self.assertIn("Died", html)
-        self.assertIn("Status", html)
-        self.assertIn("FT.isDeceased(p) ? 'Deceased' : 'Living'", html)
+        self.assertIn("var gone = FT.isDeceased(p);", html)
+        self.assertIn("Deceased", html)
+        self.assertIn("Living", html)
 
 
 class TestIsDeceasedIsCentralized(unittest.TestCase):
@@ -399,7 +399,7 @@ class TestIsDeceasedIsCentralized(unittest.TestCase):
             html,
         )
         self.assertIn("FT.isDeceased(p) ? ' deceased' : ''", html)
-        self.assertIn("FT.isDeceased(p) ? 'Deceased' : 'Living'", html)
+        self.assertIn("var gone = FT.isDeceased(p);", html)
         self.assertNotIn("var deceased = FT.isDeceased(n);", html)
 
 

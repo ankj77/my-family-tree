@@ -79,3 +79,6 @@ console.log('edit_check ok');
 assert.ok(edit.formFields('child').indexOf('origin_village_id') < 0);
 assert.ok(edit.formFields('father').indexOf('origin_village_id') < 0);
 assert.ok(edit.formFields('spouse').indexOf('origin_village_id') >= 0);
+assert.strictEqual(edit.treeTitle('Born in Saamri family'), 'View Saamri birth family tree');
+assert.strictEqual(edit.treeTitle('Married into Bakheta family'), 'View Bakheta family tree');
+assert.strictEqual(edit.treeHint('Born in Saamri family', 'Parsani Devi'), 'Switch to Parsani Devi\u2019s birth family lineage');
