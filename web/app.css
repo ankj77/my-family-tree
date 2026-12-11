@@ -126,24 +126,24 @@
     #ornament-motto{display:none;}
     #ornament-story{font-size:16px;right:12px;bottom:12px;}
   }
-  #controls{position:absolute;top:12px;right:12px;z-index:6;display:flex;flex-direction:column;
-    align-items:flex-end;gap:6px;cursor:default;}
-  #controls-toggle{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);
-    background:var(--card);box-shadow:var(--shadow-card);font-size:20px;cursor:pointer;color:var(--ink);}
-  #controls-body{display:none;width:220px;background:var(--card);border:1px solid var(--edge);
-    border-radius:10px;box-shadow:var(--shadow-card);padding:8px 12px;box-sizing:border-box;}
-  #controls.open #controls-body{display:block;}
-  #controls .ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;
-    min-height:44px;font-size:14px;color:var(--ink);border-bottom:1px solid var(--rule);}
-  #controls select{min-height:36px;max-width:130px;font-size:14px;font-family:var(--font);
-    border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--ink);}
-  #controls .ctl-switch{cursor:pointer;}
-  #living-only{width:20px;height:20px;accent-color:var(--hl);cursor:pointer;}
-  #controls .zoom-buttons{display:flex;gap:4px;}
-  #controls .zoom-buttons button{min-width:40px;min-height:36px;border:1px solid var(--edge);
-    border-radius:6px;background:var(--card);font-size:15px;cursor:pointer;color:var(--ink);}
-  #expand-all{display:block;width:100%;margin-top:8px;min-height:40px;border:1px solid var(--edge);
-    border-radius:6px;background:var(--card);font-size:14px;cursor:pointer;color:var(--ink);}
+  #controls{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;
+    margin:6px 8px;padding:8px 12px;background:var(--card);border:1px solid var(--edge);border-radius:12px;
+    box-shadow:var(--shadow-card);font-size:14px;color:var(--ink);}
+  #controls .ctl-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  #controls .ctl-title{font-weight:600;margin-right:2px;}
+  #controls button,#controls select{min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
+    background:var(--card);font:inherit;color:var(--ink);cursor:pointer;}
+  #view-picker button[aria-checked=true]{border:2px solid var(--living);background:#EEF5EA;color:var(--living);font-weight:600;}
+  #view-picker button[data-view=gilded]{background:#FBF5E6;border-color:#D9BF7F;color:#8A6A1F;}
+  #view-picker button[data-view=gilded][aria-checked=true]{border:2px solid #C9A55A;}
+  #view-picker .badge{margin-left:6px;padding:2px 8px;border-radius:999px;background:#F1E2B8;font-size:12px;}
+  #controls .ctl-switch{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;}
+  #living-only{width:20px;height:20px;accent-color:var(--living);cursor:pointer;}
+  @media (max-width:768px){
+    #controls{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:4px;padding:6px 8px;}
+    #controls .ctl-group{flex-wrap:nowrap;}
+    #controls button{white-space:nowrap;}
+  }
   @media (max-width:768px){
     #sheet{right:0;left:0;top:auto;bottom:0;width:auto;max-height:60%;
       border-left:0;border-top:1px solid var(--edge);border-radius:12px 12px 0 0;
@@ -348,6 +348,8 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .wc-swirl{fill:none;stroke:#a79a83;stroke-width:1.3;stroke-linecap:round;}
   #stage[data-view=gilded]{background:radial-gradient(ellipse at 50% 40%,#2C4A38,#20392B);outline:1.5px solid #C9A55A;outline-offset:-14px;}
   #stage[data-view=gilded] #ornament-motto,#stage[data-view=gilded] #ornament-story{color:#D9C38F;}
+  #stage[data-view=gilded] #ornament-motto{background:rgba(20,40,28,.85);border-color:#C9A55A;}
+  #stage[data-view=gilded] .motto-version{color:#BFAE85;}
   [data-view=gilded] .living-ground,[data-view=gilded] .living-knot{display:none;}
   [data-view=gilded] .living-bark path,[data-view=gilded] .living-branch{fill:none;stroke:#C9A55A;stroke-width:1.4px;stroke-opacity:1;}
   [data-view=gilded] .living-branch.hl,[data-view=gilded] .living-branch.ft-hover{fill:rgba(201,165,90,.35);}

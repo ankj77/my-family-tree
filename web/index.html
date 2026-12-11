@@ -69,31 +69,28 @@
   </div>
   <p class="summary" id="summary"></p>
 </div>
-<div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <div id="controls">
-    <button id="controls-toggle" type="button" aria-label="View options" aria-expanded="false">⚙</button>
-    <div id="controls-body">
-      <label class="ctl">Style <select id="view-picker" aria-label="Tree style">
-        <option value="living">Living tree</option>
-        <option value="watercolor">Watercolour</option>
-        <option value="gilded">Gilded</option>
-        <option value="poster">Cards</option>
-      </select></label>
-      <label class="ctl">Show <select id="show-picker" aria-label="Who to show">
-        <option value="all">Everyone</option>
-        <option value="bloodline">Bloodline only</option>
-      </select></label>
-      <label class="ctl ctl-switch">Living only <input id="living-only" type="checkbox" role="switch"></label>
-      <div class="ctl">Zoom
-        <span class="zoom-buttons">
-          <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
-          <button id="zoom-fit" type="button">Fit</button>
-          <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-        </span>
-      </div>
-      <button id="expand-all" type="button">Expand all</button>
-    </div>
+<div id="controls">
+  <div class="ctl-group" id="view-picker" role="radiogroup" aria-label="Tree style">
+    <span class="ctl-title">Tree style:</span>
+    <button type="button" role="radio" data-view="living">🌳 Living tree</button>
+    <button type="button" role="radio" data-view="watercolor">🎨 Watercolour</button>
+    <button type="button" role="radio" data-view="gilded">✨ Gilded <span class="badge">Print/Frame</span></button>
+    <button type="button" role="radio" data-view="poster">🗂️ Cards</button>
   </div>
+  <div class="ctl-group">
+    <select id="show-picker" aria-label="Who to show">
+      <option value="all">Everyone</option>
+      <option value="bloodline">Bloodline only</option>
+    </select>
+    <span class="ctl-title">Zoom:</span>
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <button id="zoom-fit" type="button">Fit</button>
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="expand-all" type="button">Expand all</button>
+    <label class="ctl-switch"><input id="living-only" type="checkbox"> Living members only</label>
+  </div>
+</div>
+<div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
   <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version __VERSION__</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>

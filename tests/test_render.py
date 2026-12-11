@@ -416,7 +416,7 @@ class TestHeaderAndControls(unittest.TestCase):
 
     def test_floating_controls_are_in_the_page(self):
         html = _payload_html()
-        for element_id in ("controls", "controls-toggle", "show-picker", "living-only",
+        for element_id in ("controls", "view-picker", "show-picker", "living-only",
                            "zoom-out", "zoom-fit", "zoom-in", "expand-all"):
             self.assertIn('id="%s"' % element_id, html)
         self.assertIn("FT.filters.livingKeep", html)

@@ -136,24 +136,24 @@
     #ornament-motto{display:none;}
     #ornament-story{font-size:16px;right:12px;bottom:12px;}
   }
-  #controls{position:absolute;top:12px;right:12px;z-index:6;display:flex;flex-direction:column;
-    align-items:flex-end;gap:6px;cursor:default;}
-  #controls-toggle{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);
-    background:var(--card);box-shadow:var(--shadow-card);font-size:20px;cursor:pointer;color:var(--ink);}
-  #controls-body{display:none;width:220px;background:var(--card);border:1px solid var(--edge);
-    border-radius:10px;box-shadow:var(--shadow-card);padding:8px 12px;box-sizing:border-box;}
-  #controls.open #controls-body{display:block;}
-  #controls .ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;
-    min-height:44px;font-size:14px;color:var(--ink);border-bottom:1px solid var(--rule);}
-  #controls select{min-height:36px;max-width:130px;font-size:14px;font-family:var(--font);
-    border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--ink);}
-  #controls .ctl-switch{cursor:pointer;}
-  #living-only{width:20px;height:20px;accent-color:var(--hl);cursor:pointer;}
-  #controls .zoom-buttons{display:flex;gap:4px;}
-  #controls .zoom-buttons button{min-width:40px;min-height:36px;border:1px solid var(--edge);
-    border-radius:6px;background:var(--card);font-size:15px;cursor:pointer;color:var(--ink);}
-  #expand-all{display:block;width:100%;margin-top:8px;min-height:40px;border:1px solid var(--edge);
-    border-radius:6px;background:var(--card);font-size:14px;cursor:pointer;color:var(--ink);}
+  #controls{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;
+    margin:6px 8px;padding:8px 12px;background:var(--card);border:1px solid var(--edge);border-radius:12px;
+    box-shadow:var(--shadow-card);font-size:14px;color:var(--ink);}
+  #controls .ctl-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  #controls .ctl-title{font-weight:600;margin-right:2px;}
+  #controls button,#controls select{min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;
+    background:var(--card);font:inherit;color:var(--ink);cursor:pointer;}
+  #view-picker button[aria-checked=true]{border:2px solid var(--living);background:#EEF5EA;color:var(--living);font-weight:600;}
+  #view-picker button[data-view=gilded]{background:#FBF5E6;border-color:#D9BF7F;color:#8A6A1F;}
+  #view-picker button[data-view=gilded][aria-checked=true]{border:2px solid #C9A55A;}
+  #view-picker .badge{margin-left:6px;padding:2px 8px;border-radius:999px;background:#F1E2B8;font-size:12px;}
+  #controls .ctl-switch{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;}
+  #living-only{width:20px;height:20px;accent-color:var(--living);cursor:pointer;}
+  @media (max-width:768px){
+    #controls{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:4px;padding:6px 8px;}
+    #controls .ctl-group{flex-wrap:nowrap;}
+    #controls button{white-space:nowrap;}
+  }
   @media (max-width:768px){
     #sheet{right:0;left:0;top:auto;bottom:0;width:auto;max-height:60%;
       border-left:0;border-top:1px solid var(--edge);border-radius:12px 12px 0 0;
@@ -358,6 +358,8 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .wc-swirl{fill:none;stroke:#a79a83;stroke-width:1.3;stroke-linecap:round;}
   #stage[data-view=gilded]{background:radial-gradient(ellipse at 50% 40%,#2C4A38,#20392B);outline:1.5px solid #C9A55A;outline-offset:-14px;}
   #stage[data-view=gilded] #ornament-motto,#stage[data-view=gilded] #ornament-story{color:#D9C38F;}
+  #stage[data-view=gilded] #ornament-motto{background:rgba(20,40,28,.85);border-color:#C9A55A;}
+  #stage[data-view=gilded] .motto-version{color:#BFAE85;}
   [data-view=gilded] .living-ground,[data-view=gilded] .living-knot{display:none;}
   [data-view=gilded] .living-bark path,[data-view=gilded] .living-branch{fill:none;stroke:#C9A55A;stroke-width:1.4px;stroke-opacity:1;}
   [data-view=gilded] .living-branch.hl,[data-view=gilded] .living-branch.ft-hover{fill:rgba(201,165,90,.35);}
@@ -384,7 +386,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.22.0</p>
+    <p class="login-version">Version 1.23.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -429,32 +431,29 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
   <p class="summary" id="summary"></p>
 </div>
-<div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <div id="controls">
-    <button id="controls-toggle" type="button" aria-label="View options" aria-expanded="false">⚙</button>
-    <div id="controls-body">
-      <label class="ctl">Style <select id="view-picker" aria-label="Tree style">
-        <option value="living">Living tree</option>
-        <option value="watercolor">Watercolour</option>
-        <option value="gilded">Gilded</option>
-        <option value="poster">Cards</option>
-      </select></label>
-      <label class="ctl">Show <select id="show-picker" aria-label="Who to show">
-        <option value="all">Everyone</option>
-        <option value="bloodline">Bloodline only</option>
-      </select></label>
-      <label class="ctl ctl-switch">Living only <input id="living-only" type="checkbox" role="switch"></label>
-      <div class="ctl">Zoom
-        <span class="zoom-buttons">
-          <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
-          <button id="zoom-fit" type="button">Fit</button>
-          <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-        </span>
-      </div>
-      <button id="expand-all" type="button">Expand all</button>
-    </div>
+<div id="controls">
+  <div class="ctl-group" id="view-picker" role="radiogroup" aria-label="Tree style">
+    <span class="ctl-title">Tree style:</span>
+    <button type="button" role="radio" data-view="living">🌳 Living tree</button>
+    <button type="button" role="radio" data-view="watercolor">🎨 Watercolour</button>
+    <button type="button" role="radio" data-view="gilded">✨ Gilded <span class="badge">Print/Frame</span></button>
+    <button type="button" role="radio" data-view="poster">🗂️ Cards</button>
   </div>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.22.0</small></p>
+  <div class="ctl-group">
+    <select id="show-picker" aria-label="Who to show">
+      <option value="all">Everyone</option>
+      <option value="bloodline">Bloodline only</option>
+    </select>
+    <span class="ctl-title">Zoom:</span>
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <button id="zoom-fit" type="button">Fit</button>
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="expand-all" type="button">Expand all</button>
+    <label class="ctl-switch"><input id="living-only" type="checkbox"> Living members only</label>
+  </div>
+</div>
+<div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.23.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -1416,8 +1415,9 @@ FT.boot = function (data) {
   FT.setView = function (id) {
     if (!FT.views[id]) return;
     FT.state.viewId = id;
-    var picker = document.getElementById('view-picker');
-    if (picker.querySelector('option[value="' + id + '"]')) picker.value = id;
+    Array.prototype.forEach.call(document.querySelectorAll('#view-picker [data-view]'), function (b) {
+      b.setAttribute('aria-checked', String(b.getAttribute('data-view') === id));
+    });
     FT.clearPicks();
     FT.state.depthCap = null;
     FT.render();
@@ -1880,9 +1880,12 @@ FT.boot = function (data) {
     FT.render();
     FT.fit();
   };
-  document.getElementById('view-picker').addEventListener('change', function (e) {
-    FT.setView(e.target.value);
-    try { localStorage.setItem('ft-style', e.target.value); } catch (e2) {}
+  document.getElementById('view-picker').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view]');
+    if (!b) return;
+    var id = b.getAttribute('data-view');
+    FT.setView(id);
+    try { localStorage.setItem('ft-style', id); } catch (e2) {}
     if (FT.motion) FT.motion.grow();
   });
   document.getElementById('show-picker').addEventListener('change', function (e) {
@@ -1906,20 +1909,6 @@ FT.boot = function (data) {
   document.getElementById('living-only').addEventListener('change', function (e) {
     FT.setLivingOnly(e.target.checked);
   });
-
-  var controls = document.getElementById('controls');
-  var controlsToggle = document.getElementById('controls-toggle');
-  function setControlsOpen(open) {
-    controls.classList.toggle('open', open);
-    controlsToggle.setAttribute('aria-expanded', String(open));
-  }
-  controlsToggle.addEventListener('click', function () {
-    setControlsOpen(!controls.classList.contains('open'));
-  });
-  ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
-    controls.addEventListener(type, function (e) { e.stopPropagation(); }, { passive: true });
-  });
-  setControlsOpen(window.innerWidth > 768);
 
   var avatar = document.getElementById('avatar');
   var menu = document.getElementById('menu');
@@ -3012,7 +3001,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.22.0';
+    version.textContent = 'Version 1.23.0';
     document.getElementById('menu').appendChild(version);
   }
 

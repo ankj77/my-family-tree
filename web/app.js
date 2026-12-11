@@ -951,8 +951,9 @@ FT.boot = function (data) {
   FT.setView = function (id) {
     if (!FT.views[id]) return;
     FT.state.viewId = id;
-    var picker = document.getElementById('view-picker');
-    if (picker.querySelector('option[value="' + id + '"]')) picker.value = id;
+    Array.prototype.forEach.call(document.querySelectorAll('#view-picker [data-view]'), function (b) {
+      b.setAttribute('aria-checked', String(b.getAttribute('data-view') === id));
+    });
     FT.clearPicks();
     FT.state.depthCap = null;
     FT.render();
@@ -1415,9 +1416,12 @@ FT.boot = function (data) {
     FT.render();
     FT.fit();
   };
-  document.getElementById('view-picker').addEventListener('change', function (e) {
-    FT.setView(e.target.value);
-    try { localStorage.setItem('ft-style', e.target.value); } catch (e2) {}
+  document.getElementById('view-picker').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view]');
+    if (!b) return;
+    var id = b.getAttribute('data-view');
+    FT.setView(id);
+    try { localStorage.setItem('ft-style', id); } catch (e2) {}
     if (FT.motion) FT.motion.grow();
   });
   document.getElementById('show-picker').addEventListener('change', function (e) {
@@ -1441,20 +1445,6 @@ FT.boot = function (data) {
   document.getElementById('living-only').addEventListener('change', function (e) {
     FT.setLivingOnly(e.target.checked);
   });
-
-  var controls = document.getElementById('controls');
-  var controlsToggle = document.getElementById('controls-toggle');
-  function setControlsOpen(open) {
-    controls.classList.toggle('open', open);
-    controlsToggle.setAttribute('aria-expanded', String(open));
-  }
-  controlsToggle.addEventListener('click', function () {
-    setControlsOpen(!controls.classList.contains('open'));
-  });
-  ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
-    controls.addEventListener(type, function (e) { e.stopPropagation(); }, { passive: true });
-  });
-  setControlsOpen(window.innerWidth > 768);
 
   var avatar = document.getElementById('avatar');
   var menu = document.getElementById('menu');
