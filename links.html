@@ -374,6 +374,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   [data-view=poster] .poster-branch.son{stroke:#5E8B45;} [data-view=poster] .poster-branch.daughter{stroke:#D493A0;}
   .bc-bloom{pointer-events:none;} .bc-bloom ellipse{fill:#F6C3CF;stroke:#E28FA3;stroke-width:.8px;} .bc-bloom-heart{fill:#D4567A;}
   .bc-bud{fill:#E7A2B4;pointer-events:none;}
+  .bc-legend{pointer-events:none;} .bc-legend rect{fill:#FFFDF6;stroke:#D5B06A;stroke-width:1.5px;} .bc-legend text{font-family:var(--font);font-size:20px;font-weight:600;fill:#4B3A28;white-space:pre;} .bc-legend .son{fill:#4F7F3D;} .bc-legend .daughter{fill:#C0566C;} .bc-legend .wed{fill:#9A7A2E;}
   .bc-tie{stroke:#D5B06A;stroke-width:5px;}
   .bc-ring{fill:none;stroke:#C9A04E;stroke-width:3.5px;}
   .bc-married{font-family:var(--font);font-size:13px;font-weight:600;fill:#4B3A28;pointer-events:none;}
@@ -841,7 +842,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.31.0';
+    version.textContent = 'Version 1.31.1';
     document.getElementById('menu').appendChild(version);
   }
 

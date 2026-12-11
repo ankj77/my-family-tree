@@ -17,9 +17,11 @@ FT.views.poster = {
       n.x += dx;
       FT.kidsAt(n, depth).forEach(function (c) { shiftRight(c, depth + 1, dx); });
     }
+    var top = Infinity;
     (function place(n, depth) {
       n.depth = depth;
       n.y = view.rowTop(depth);
+      if (!n.hidden) top = Math.min(top, n.y);
       var kids = FT.kidsAt(n, depth);
       var start = cursor;
       if (!kids.length) {
@@ -37,10 +39,11 @@ FT.views.poster = {
       cursor = Math.max(cursor, n.x + FT.nodeW(n) + FT.H_GAP);
     })(root, 0);
     this.cx = root.x + FT.jointX(root);
+    this.legendY = top - 120;
     this.extentPad = {
       minX: -140,
       maxX: cursor + 140,
-      minY: -80,
+      minY: Math.min(-80, this.legendY - 40),
       maxY: this.plain ? FT.nodeH(root) + 200 : 360
     };
   },
@@ -81,11 +84,26 @@ FT.views.poster = {
       });
     })(root, 0);
     chips.forEach(function (c) { view.chip(g, c[0], c[1], c[2]); });
+    this.legend(g, (this.extentPad.minX + this.extentPad.maxX) / 2, this.legendY);
   },
 
   WORDS: { son: '\ud83c\udf3f Son \u00b7 \u092a\u0941\u0924\u094d\u0930', daughter: '\ud83c\udf38 Daughter \u00b7 \u092a\u0941\u0924\u094d\u0930\u0940' },
 
   cap: function (s) { return s.charAt(0).toUpperCase() + s.slice(1); },
+
+  legend: function (g, x, y) {
+    var box = FT.el('g', { 'class': 'bc-legend' }, g);
+    var t = FT.el('text', { x: x, y: y, 'text-anchor': 'middle' }, box);
+    [['\ud83c\udf3f Green leafy branch = Son (\u092a\u0941\u0924\u094d\u0930)', 'son'],
+     ['   \u2022   ', ''],
+     ['\ud83c\udf38 Pink blossom branch = Daughter (\u092a\u0941\u0924\u094d\u0930\u0940)', 'daughter'],
+     ['   \u2022   ', ''],
+     ['\ud83d\udc8d Gold rings = Married', 'wed']].forEach(function (part) {
+      FT.el('tspan', { 'class': part[1] }, t).textContent = part[0];
+    });
+    var b = t.getBBox();
+    box.insertBefore(FT.el('rect', { x: b.x - 22, y: b.y - 12, width: b.width + 44, height: b.height + 24, rx: 18 }, box), t);
+  },
 
   chip: function (g, x, y, kind) {
     var c = FT.el('g', { 'class': 'bc-chip ' + kind }, g);
