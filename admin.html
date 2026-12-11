@@ -310,9 +310,6 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
 @keyframes api-busy{from{background-position:-40% 0}to{background-position:140% 0}}
 @keyframes api-busy-show{from{opacity:0}to{opacity:1}}
   .card,.edge,.poster-leaf,.chart-label{transition:opacity .35s;}
-  .edge.fam{stroke:var(--leaf-1);}
-  .card.ft-lit{filter:drop-shadow(0 0 10px rgba(200,107,42,.85));}
-  .ft-pulse{fill:#FFD27A;stroke:var(--hl);stroke-width:2.5;pointer-events:none;filter:drop-shadow(0 0 6px #FFB347);}
   .edge.ft-hover{stroke:var(--hl);}
   .ft-tip{position:absolute;pointer-events:none;background:var(--name-ink);color:#fff;font-size:13px;
     padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));z-index:6;}
@@ -761,7 +758,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.19.0';
+    version.textContent = 'Version 1.20.0';
     document.getElementById('menu').appendChild(version);
   }
 

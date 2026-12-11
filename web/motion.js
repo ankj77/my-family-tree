@@ -1,5 +1,4 @@
 (function () {
-  var NS = 'http://www.w3.org/2000/svg';
   var GROW_STEP = 450;
 
   function byGender(gender, male, female) { return gender === 'female' ? female : male; }
@@ -44,12 +43,6 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var canHover = window.matchMedia && matchMedia('(hover: hover)').matches;
 
-  function el(tag, attrs, parent) {
-    var e = document.createElementNS(NS, tag);
-    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
-    if (parent) parent.appendChild(e);
-    return e;
-  }
   function vp() { return document.getElementById('viewport'); }
   function stage() { return document.getElementById('stage'); }
   function cardOf(id) { return vp().querySelector('.card[data-id="' + CSS.escape(id) + '"]'); }
@@ -98,95 +91,19 @@
     return !rel.spouse || (!!FT.spouseOf(rel.node) && !FT.dotSize());
   }
 
-  function unfocus() {
-    if (!vp()) return;
-    Array.prototype.forEach.call(vp().querySelectorAll('.fam'), function (e) { e.classList.remove('fam'); });
-    stopPulse();
-  }
-
-  function focus(id, owner, animate) {
-    unfocus();
+  function focus(id, owner) {
     owner = owner || FT.ownerOf(id);
     if (!owner || !cardOf(owner.id)) return;
     var rels = relations(owner, id, FT.parentOf[owner.id], FT.spouseOf(owner)).filter(drawn);
     var box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     rels.forEach(function (rel) {
       var n = rel.node;
-      cardOf(n.id).classList.add('fam');
-      if (rel.key === 'son' || rel.key === 'daughter') {
-        var e = edgeOf(n.id);
-        if (e) e.classList.add('fam');
-      }
       var x = n.x + (rel.spouse ? spouseX() : 0), y = n.y;
       box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x + FT.CARD_W);
       box.y0 = Math.min(box.y0, y - 30); box.y1 = Math.max(box.y1, y + FT.nodeH(n));
     });
-    if (!animate) return;
     glide(fitBox(box));
-    runPulse(id, owner);
   }
-
-  var pulseRun = 0;
-  function stopPulse() {
-    pulseRun++;
-    var dot = vp() && vp().querySelector('.ft-pulse');
-    if (dot) dot.remove();
-  }
-
-  function runPulse(id, owner) {
-    if (reduce) return;
-    var segs = [], here = null;
-    if (owner.id !== id) {
-      here = { x: owner.x + FT.CARD_W / 2, y: owner.y + FT.nodeH(owner) / 2 };
-      segs.push({ from: { x: owner.x + spouseX() + FT.CARD_W / 2, y: here.y }, to: here });
-    }
-    for (var n = owner; FT.parentOf[n.id]; n = FT.parentOf[n.id]) {
-      var path = edgeOf(n.id);
-      if (!path) break;
-      var L = path.getTotalLength();
-      var end = path.getPointAtLength(L);
-      if (here) segs.push({ from: here, to: { x: end.x, y: end.y } });
-      segs.push({ path: path, length: L, arrive: FT.parentOf[n.id] });
-      var startPt = path.getPointAtLength(0);
-      here = { x: startPt.x, y: startPt.y };
-    }
-    if (!segs.length) return;
-    var run = ++pulseRun;
-    var scale = FT.camera().scale;
-    var dot = el('circle', { 'class': 'ft-pulse', r: 9 / Math.max(scale, 0.2) }, vp());
-    dot.style.visibility = 'hidden';
-    var speed = 0.6 / Math.max(scale, 0.2);
-    var i = 0, t0 = null;
-    setTimeout(function () {
-      if (run !== pulseRun) return;
-      dot.style.visibility = '';
-      requestAnimationFrame(function step(now) {
-        if (run !== pulseRun) return;
-        if (i >= segs.length) { setTimeout(function () { if (run === pulseRun) dot.remove(); }, 500); return; }
-        var s = segs[i];
-        if (t0 === null) t0 = now;
-        var L = s.path ? s.length : Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y);
-        var k = Math.min(1, (now - t0) * speed / Math.max(L, 1));
-        var p = s.path ? s.path.getPointAtLength(L * (1 - k))
-          : { x: s.from.x + (s.to.x - s.from.x) * k, y: s.from.y + (s.to.y - s.from.y) * k };
-        dot.setAttribute('cx', p.x);
-        dot.setAttribute('cy', p.y);
-        if (k >= 1) {
-          if (s.arrive) {
-            var card = cardOf(s.arrive.id);
-            if (card) {
-              card.classList.add('ft-lit');
-              setTimeout(function () { card.classList.remove('ft-lit'); }, 900);
-            }
-          }
-          i++;
-          t0 = null;
-        }
-        requestAnimationFrame(step);
-      });
-    }, 700);
-  }
-
   function grow() {
     if (reduce || !vp()) return;
     var top = FT.top();
@@ -237,18 +154,10 @@
   }
 
   function attach() {
-    var select = FT.select, closeSheet = FT.closeSheet, render = FT.render;
+    var select = FT.select;
     FT.select = function (id, owner) {
       select.apply(this, arguments);
-      focus(id, owner && !owner.url ? owner : null, true);
-    };
-    FT.closeSheet = function () {
-      closeSheet.apply(this, arguments);
-      unfocus();
-    };
-    FT.render = function () {
-      render.apply(this, arguments);
-      if (FT.state.selected) focus(FT.state.selected, null, false);
+      focus(id, owner && !owner.url ? owner : null);
     };
     var s = stage();
     if (canHover && s && !s.querySelector('.ft-tip')) {
