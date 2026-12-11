@@ -1371,6 +1371,10 @@ FT.boot = function (data) {
     try { localStorage.setItem('ft-style', id); } catch (e2) {}
     if (FT.motion) FT.motion.grow();
   });
+  ['image', 'pdf'].forEach(function (kind) {
+    var button = document.getElementById('save-' + kind);
+    button.addEventListener('click', function () { FT[kind === 'pdf' ? 'exportPdf' : 'exportImage'](button); });
+  });
   document.getElementById('show-picker').addEventListener('change', function (e) {
     FT.setBloodline(e.target.value === 'bloodline');
   });
