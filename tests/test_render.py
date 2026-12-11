@@ -342,7 +342,7 @@ class TestThemeTokens(unittest.TestCase):
 class TestCoupleCard(unittest.TestCase):
     def test_card_constants_replace_the_box_constants(self):
         html = _payload_html()
-        self.assertIn("FT.CARD_W = 250", html)
+        self.assertIn("FT.CARD_W = 280", html)
         self.assertIn("FT.ROW_H = 52", html)
         self.assertNotIn("FT.SPOUSE_W", html)
         self.assertNotIn("FT.BAR", html)
