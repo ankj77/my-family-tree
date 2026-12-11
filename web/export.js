@@ -70,9 +70,32 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
   }
 
+  var STYLE = { living: 'Living tree', watercolor: 'Watercolour', gilded: 'Gilded', poster: 'Cards', chart: 'Chart' };
+
+  function familyTitle() {
+    var api = FT.api || {}, found = null;
+    (api.villages || []).forEach(function (v) {
+      (v.families || []).forEach(function (f) { if (f.id === api.familyId) found = f; });
+    });
+    return found ? found.name : 'Family';
+  }
+
+  function nameOf(id) {
+    var n = FT.byId[id];
+    return n ? FT.label(n)[0] : id;
+  }
+
+  FT.exportTitle = function () {
+    var ends = FT.state.ends;
+    var what = FT.linkEdges && ends
+      ? 'How ' + nameOf(ends[0]) + ' is linked to ' + nameOf(ends[1])
+      : familyTitle() + ' family tree' + (FT.state.branch ? ' - ' + nameOf(FT.state.branch) + ' branch' : '');
+    var day = new Date().toISOString().slice(0, 10);
+    return [what, STYLE[viewId()] || viewId(), day].join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+
   function fileName(ext) {
-    var top = FT.top ? FT.label(FT.top())[0] : 'family';
-    return ('family-tree-' + top).replace(/[^\wऀ-ॿ-]+/g, '-').replace(/-+$/, '') + '.' + ext;
+    return FT.exportTitle() + '.' + ext;
   }
 
   function pdfFromJpeg(jpeg, px, py) {
