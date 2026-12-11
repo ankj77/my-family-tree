@@ -824,7 +824,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.28.2';
+    version.textContent = 'Version 1.28.3';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -877,7 +877,6 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       FT.state.ends = [a, r.steps[r.steps.length - 1].id];
       FT.linkEdges = r.edges;
       FT.init();
-      FT.setView('chart');
       FT.expandAll();
       if (FT.motion) FT.motion.grow();
       accountMenu(me);

@@ -439,7 +439,6 @@
       FT.state.ends = [a, r.steps[r.steps.length - 1].id];
       FT.linkEdges = r.edges;
       FT.init();
-      FT.setView('chart');
       FT.expandAll();
       if (FT.motion) FT.motion.grow();
       accountMenu(me);
