@@ -208,13 +208,26 @@
   .pc-value{font-size:12.5px;fill:var(--ink);pointer-events:none;}
   .pc-icon-bg{opacity:.28;pointer-events:none;}
   .pc-icon-fg{opacity:.95;pointer-events:none;}
-  #name-prompt{flex:1 0 100%;padding:10px 12px;background:var(--card);border-left:4px solid var(--hl);font-size:14px;}
-  #name-prompt[hidden]{display:none;}
-  #name-prompt p{margin:0 0 8px;}
-  #name-prompt form{display:flex;flex-wrap:wrap;gap:8px;}
-  #name-prompt input{flex:1 1 12em;min-height:40px;padding:6px 8px;border:1px solid var(--edge);font-size:15px;font-family:var(--font);}
-  #name-prompt button{min-height:40px;padding:0 16px;border:0;background:var(--hl);color:#fff;font-size:15px;cursor:pointer;font-family:var(--font);}
-  #name-prompt .form-msg{margin:6px 0 0;color:var(--warn);}
+  #nick{position:relative;display:flex;align-items:center;max-width:100%;min-width:0;}
+  .nick-chip{min-height:40px;padding:0 14px;border:1px solid #E8D3A6;border-radius:8px;background:#FBEFD6;
+    color:#7a5a1e;font-size:15px;font-family:var(--font);cursor:pointer;white-space:nowrap;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+  .nick-chip.empty{background:transparent;border-style:dashed;border-color:var(--edge);color:var(--hl);}
+  #nick.open{z-index:30;}
+  #nick form{position:absolute;top:-8px;left:-8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:var(--card);
+    border:1px solid var(--edge);border-radius:10px;box-shadow:var(--shadow-card);font-size:15px;}
+  #nick input{min-height:38px;width:14em;max-width:60vw;padding:0 10px;margin-left:6px;border:1px solid var(--edge);
+    border-radius:8px;font-size:15px;font-family:var(--font);}
+  #nick button[type=submit]{min-height:38px;padding:0 16px;border:0;border-radius:8px;background:var(--hl);color:#fff;
+    font-size:15px;font-family:var(--font);cursor:pointer;}
+  #nick .nick-close{min-width:36px;min-height:38px;border:0;background:transparent;font-size:22px;color:var(--ink-muted);cursor:pointer;}
+  #nick .nick-hint{flex-basis:100%;margin:0;font-size:13px;color:var(--ink-muted);}
+  #nick .nick-hint.err{color:var(--warn);}
+  @media (max-width:768px){
+    #nick{position:static;}
+    #nick form{top:calc(100% + 4px);left:0;width:100%;max-width:none;}
+    #nick input{flex:1 1 10em;width:auto;margin-left:0;}
+  }
   #picks{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
     padding-top:2px;}
   #picks:empty{display:none;}
@@ -258,7 +271,7 @@
   #login-form .pass-wrap input{margin-top:0;padding-right:72px;}
   #login-show{position:absolute;right:2px;top:2px;bottom:2px;min-width:64px;border:0;background:transparent;
     color:var(--hl);font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);}
-  #tree-pick{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;max-width:100%;}
+  #tree-pick{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;margin-top:4px;max-width:100%;}
   #village-list{position:absolute;left:0;top:calc(100% + 4px);z-index:30;min-width:11em;max-height:50vh;overflow-y:auto;
     background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:4px 0;}
   #village-list.hidden{display:none;}
@@ -386,7 +399,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.23.0</p>
+    <p class="login-version">Version 1.24.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -424,11 +437,6 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <p class="search-hint">Search names or villages</p>
   </div>
   <div id="picks"></div>
-  <div id="name-prompt" hidden>
-    <p>Who is this family known by? Tap that person and choose <b>&#9733; Mark as family's known person</b>, or give the family a nickname.</p>
-    <form><input placeholder="Nickname, e.g. Vakil sahab wale" aria-label="Family nickname" maxlength="100"><button type="submit">Save</button></form>
-    <p class="form-msg" role="alert"></p>
-  </div>
   <p class="summary" id="summary"></p>
 </div>
 <div id="controls">
@@ -453,7 +461,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.23.0</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.24.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -3001,7 +3009,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.23.0';
+    version.textContent = 'Version 1.24.0';
     document.getElementById('menu').appendChild(version);
   }
 
@@ -3100,18 +3108,51 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     return !!(family && family.can_name && !family.known_name && !family.nickname);
   };
 
-  function namePrompt(family) {
-    if (!api.needsNamePrompt(family)) return;
-    var box = document.getElementById('name-prompt');
-    box.hidden = false;
-    box.querySelector('form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var nickname = box.querySelector('input').value.trim();
-      if (!nickname) return;
-      api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: nickname }).then(function () {
-        location.reload();
-      }, function (err) { box.querySelector('.form-msg').textContent = err.message; });
-    });
+  function nicknameEditor(family) {
+    var pick = document.getElementById('tree-pick');
+    if (!family || !family.can_name || !pick) return;
+    var box = document.createElement('div');
+    box.id = 'nick';
+    pick.appendChild(box);
+
+    function showChip() {
+      box.className = '';
+      box.innerHTML = '';
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'nick-chip' + (api.needsNamePrompt(family) ? ' empty' : '');
+      chip.textContent = family.nickname ? '\u201C' + family.nickname + '\u201D \u270E' : '+ Family nickname';
+      chip.title = family.nickname ? 'Edit family nickname' : 'Add a nickname the family is known by';
+      chip.addEventListener('click', showForm);
+      box.appendChild(chip);
+    }
+
+    function showForm() {
+      box.className = 'open';
+      var old = box.querySelector('form');
+      if (old) old.remove();
+      box.insertAdjacentHTML('beforeend', '<form><label>Family nickname: <input maxlength="100" placeholder="Vakil sahab wale"></label>' +
+        '<button type="submit">Save</button><button type="button" class="nick-close" aria-label="Cancel">\u00D7</button>' +
+        '<p class="nick-hint">e.g., Vakil sahab wale \u2014 optional, shown to the family</p></form>');
+      var input = box.querySelector('input');
+      input.value = family.nickname || '';
+      input.focus();
+      box.querySelector('.nick-close').addEventListener('click', showChip);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Escape') showChip(); });
+      document.addEventListener('mousedown', function away(e) {
+        if (box.contains(e.target)) return;
+        document.removeEventListener('mousedown', away);
+        if (box.className === 'open') showChip();
+      });
+      box.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var hint = box.querySelector('.nick-hint');
+        api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: input.value.trim() || null })
+          .then(function () { location.reload(); }, function (err) { hint.textContent = err.message; hint.classList.add('err'); });
+      });
+    }
+
+    showChip();
   }
 
   api.start = function () {
@@ -3135,7 +3176,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
         FT.boot(data);
         FT.init();
         familySwitcher(api.villages, api.familyId, me.is_global);
-        namePrompt(data.family);
+        nicknameEditor(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };
         if (me.login_ends) countDown(me);

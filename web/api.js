@@ -471,18 +471,51 @@
     return !!(family && family.can_name && !family.known_name && !family.nickname);
   };
 
-  function namePrompt(family) {
-    if (!api.needsNamePrompt(family)) return;
-    var box = document.getElementById('name-prompt');
-    box.hidden = false;
-    box.querySelector('form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var nickname = box.querySelector('input').value.trim();
-      if (!nickname) return;
-      api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: nickname }).then(function () {
-        location.reload();
-      }, function (err) { box.querySelector('.form-msg').textContent = err.message; });
-    });
+  function nicknameEditor(family) {
+    var pick = document.getElementById('tree-pick');
+    if (!family || !family.can_name || !pick) return;
+    var box = document.createElement('div');
+    box.id = 'nick';
+    pick.appendChild(box);
+
+    function showChip() {
+      box.className = '';
+      box.innerHTML = '';
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'nick-chip' + (api.needsNamePrompt(family) ? ' empty' : '');
+      chip.textContent = family.nickname ? '\u201C' + family.nickname + '\u201D \u270E' : '+ Family nickname';
+      chip.title = family.nickname ? 'Edit family nickname' : 'Add a nickname the family is known by';
+      chip.addEventListener('click', showForm);
+      box.appendChild(chip);
+    }
+
+    function showForm() {
+      box.className = 'open';
+      var old = box.querySelector('form');
+      if (old) old.remove();
+      box.insertAdjacentHTML('beforeend', '<form><label>Family nickname: <input maxlength="100" placeholder="Vakil sahab wale"></label>' +
+        '<button type="submit">Save</button><button type="button" class="nick-close" aria-label="Cancel">\u00D7</button>' +
+        '<p class="nick-hint">e.g., Vakil sahab wale \u2014 optional, shown to the family</p></form>');
+      var input = box.querySelector('input');
+      input.value = family.nickname || '';
+      input.focus();
+      box.querySelector('.nick-close').addEventListener('click', showChip);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Escape') showChip(); });
+      document.addEventListener('mousedown', function away(e) {
+        if (box.contains(e.target)) return;
+        document.removeEventListener('mousedown', away);
+        if (box.className === 'open') showChip();
+      });
+      box.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var hint = box.querySelector('.nick-hint');
+        api.call('PATCH', '/families/' + encodeURIComponent(family.id), { nickname: input.value.trim() || null })
+          .then(function () { location.reload(); }, function (err) { hint.textContent = err.message; hint.classList.add('err'); });
+      });
+    }
+
+    showChip();
   }
 
   api.start = function () {
@@ -506,7 +539,7 @@
         FT.boot(data);
         FT.init();
         familySwitcher(api.villages, api.familyId, me.is_global);
-        namePrompt(data.family);
+        nicknameEditor(data.family);
         accountMenu(me);
         api.onLoggedOut = function () { showLogin('Your login has ended. Please log in again.'); };
         if (me.login_ends) countDown(me);
