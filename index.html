@@ -333,6 +333,12 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .living-node.root .fruit{stroke:#E8B23A;stroke-width:4;}
   .living-node:hover .fruit,.living-node.hl .fruit{stroke:#2f6a2a;stroke-width:4;opacity:1;}
   .living-node .initial{font-size:13px;font-weight:700;fill:#fff;pointer-events:none;}
+  .living-node .pill-half path{fill:var(--rail-unknown);stroke:#fff;stroke-width:2.5;}
+  .living-node .pill-half.male path{fill:var(--rail-m);}
+  .living-node .pill-half.female path{fill:var(--rail-f);}
+  .living-node .pill-half.dead path{opacity:.6;stroke:#6b4423;stroke-dasharray:3 2;}
+  .living-node.root .pill-half path{stroke:#E8B23A;stroke-width:4;}
+  .living-node:hover .pill-half path,.living-node.hl .pill-half path{stroke:#2f6a2a;stroke-width:4;opacity:1;}
   .living-node.root .initial{font-size:17px;}
   .living-label{paint-order:stroke;stroke:rgba(250,250,240,.92);stroke-width:4px;stroke-linejoin:round;}
   .living-label .nm{font-size:12.5px;font-weight:600;fill:#2b2a22;}
@@ -355,7 +361,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.18.2</p>
+    <p class="login-version">Version 1.19.0</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -423,7 +429,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
       <button id="expand-all" type="button">Expand all</button>
     </div>
   </div>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.18.2</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.19.0</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -2237,6 +2243,20 @@ FT.views.living = {
     return full.length > 26 ? full.slice(0, 25) + '…' : full;
   },
 
+  initial: function (g, p, x) {
+    FT.el('text', { 'class': 'initial', x: x, dy: '0.35em', 'text-anchor': 'middle' }, g)
+      .textContent = Array.from(this.shortName(p) || '?')[0].toUpperCase();
+  },
+
+  pillHalf: function (g, p, side, r) {
+    var half = FT.el('g', { 'class': 'pill-half ' + (p.gender || 'unknown') + (FT.isDeceased(p) ? ' dead' : '') }, g);
+    var end = side * r;
+    FT.el('path', { d: 'M0,' + -r + ' H' + end + ' A' + r + ',' + r + ' 0 0 ' + (side > 0 ? 1 : 0) + ' ' + end + ',' + r + ' H0 Z' }, half);
+    this.initial(half, p, side * r);
+    FT.el('title', {}, half).textContent = FT.label(p)[0];
+    return half;
+  },
+
   drawNode: function (parent, n) {
     var el = FT.el;
     var root = n.depth === 0;
@@ -2244,14 +2264,23 @@ FT.views.living = {
       'class': 'card living-node ' + (n.gender || 'unknown') + (FT.isDeceased(n) ? ' deceased' : '') + (root ? ' root' : ''),
       'data-id': n.id, transform: 'translate(' + n.x + ',' + n.y + ')'
     }, parent);
-    el('circle', { 'class': 'fruit', r: root ? 19 : 14 }, g);
-    el('text', { 'class': 'initial', dy: '0.35em', 'text-anchor': 'middle' }, g)
-      .textContent = Array.from(this.shortName(n) || '?')[0].toUpperCase();
-
+    var r = root ? 19 : 14;
     var sp = FT.spouseOf(n);
+    if (sp) {
+      this.pillHalf(g, n, -1, r);
+      this.pillHalf(g, sp, 1, r).addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        FT.select(sp.id, n);
+      });
+    } else {
+      el('circle', { 'class': 'fruit', r: r }, g);
+      this.initial(g, n, 0);
+    }
+
     var sub = [FT.lifespan(n), sp ? '& ' + this.shortName(sp) : ''].filter(Boolean).join('  ');
     var hasKids = (n.children || []).length > 0 && !FT.state.place;
-    var outward = this.pos(n.ang || 0, 32);
+    var reach = sp ? 2 * r : 0;
+    var outward = this.pos(n.ang || 0, 32 + reach * Math.abs(Math.sin(n.ang || 0)));
     var label;
     if (!n.livingKids || n.livingKids.length || root) {
       label = el('text', { 'class': 'living-label', 'text-anchor': 'middle', y: root ? 42 : 32 }, g);
@@ -2260,7 +2289,7 @@ FT.views.living = {
     } else {
       var deg = n.ang * 180 / Math.PI;
       var right = n.ang >= 0;
-      var gap = hasKids ? 48 : 28;
+      var gap = (hasKids ? 48 : 28) + reach * Math.abs(Math.sin(n.ang));
       label = el('text', { 'class': 'living-label', dy: '0.32em', x: right ? gap : -gap,
         'text-anchor': right ? 'start' : 'end', transform: 'rotate(' + (right ? deg - 90 : deg + 90) + ')' }, g);
       el('tspan', { 'class': 'nm' }, label).textContent = this.shortName(n);
@@ -2937,7 +2966,7 @@ FT.views.living = {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.18.2';
+    version.textContent = 'Version 1.19.0';
     document.getElementById('menu').appendChild(version);
   }
 

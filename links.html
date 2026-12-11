@@ -333,6 +333,12 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   .living-node.root .fruit{stroke:#E8B23A;stroke-width:4;}
   .living-node:hover .fruit,.living-node.hl .fruit{stroke:#2f6a2a;stroke-width:4;opacity:1;}
   .living-node .initial{font-size:13px;font-weight:700;fill:#fff;pointer-events:none;}
+  .living-node .pill-half path{fill:var(--rail-unknown);stroke:#fff;stroke-width:2.5;}
+  .living-node .pill-half.male path{fill:var(--rail-m);}
+  .living-node .pill-half.female path{fill:var(--rail-f);}
+  .living-node .pill-half.dead path{opacity:.6;stroke:#6b4423;stroke-dasharray:3 2;}
+  .living-node.root .pill-half path{stroke:#E8B23A;stroke-width:4;}
+  .living-node:hover .pill-half path,.living-node.hl .pill-half path{stroke:#2f6a2a;stroke-width:4;opacity:1;}
   .living-node.root .initial{font-size:17px;}
   .living-label{paint-order:stroke;stroke:rgba(250,250,240,.92);stroke-width:4px;stroke-linejoin:round;}
   .living-label .nm{font-size:12.5px;font-weight:600;fill:#2b2a22;}
@@ -761,7 +767,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.18.2';
+    version.textContent = 'Version 1.19.0';
     document.getElementById('menu').appendChild(version);
   }
 

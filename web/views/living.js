@@ -161,6 +161,20 @@ FT.views.living = {
     return full.length > 26 ? full.slice(0, 25) + '…' : full;
   },
 
+  initial: function (g, p, x) {
+    FT.el('text', { 'class': 'initial', x: x, dy: '0.35em', 'text-anchor': 'middle' }, g)
+      .textContent = Array.from(this.shortName(p) || '?')[0].toUpperCase();
+  },
+
+  pillHalf: function (g, p, side, r) {
+    var half = FT.el('g', { 'class': 'pill-half ' + (p.gender || 'unknown') + (FT.isDeceased(p) ? ' dead' : '') }, g);
+    var end = side * r;
+    FT.el('path', { d: 'M0,' + -r + ' H' + end + ' A' + r + ',' + r + ' 0 0 ' + (side > 0 ? 1 : 0) + ' ' + end + ',' + r + ' H0 Z' }, half);
+    this.initial(half, p, side * r);
+    FT.el('title', {}, half).textContent = FT.label(p)[0];
+    return half;
+  },
+
   drawNode: function (parent, n) {
     var el = FT.el;
     var root = n.depth === 0;
@@ -168,14 +182,23 @@ FT.views.living = {
       'class': 'card living-node ' + (n.gender || 'unknown') + (FT.isDeceased(n) ? ' deceased' : '') + (root ? ' root' : ''),
       'data-id': n.id, transform: 'translate(' + n.x + ',' + n.y + ')'
     }, parent);
-    el('circle', { 'class': 'fruit', r: root ? 19 : 14 }, g);
-    el('text', { 'class': 'initial', dy: '0.35em', 'text-anchor': 'middle' }, g)
-      .textContent = Array.from(this.shortName(n) || '?')[0].toUpperCase();
-
+    var r = root ? 19 : 14;
     var sp = FT.spouseOf(n);
+    if (sp) {
+      this.pillHalf(g, n, -1, r);
+      this.pillHalf(g, sp, 1, r).addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        FT.select(sp.id, n);
+      });
+    } else {
+      el('circle', { 'class': 'fruit', r: r }, g);
+      this.initial(g, n, 0);
+    }
+
     var sub = [FT.lifespan(n), sp ? '& ' + this.shortName(sp) : ''].filter(Boolean).join('  ');
     var hasKids = (n.children || []).length > 0 && !FT.state.place;
-    var outward = this.pos(n.ang || 0, 32);
+    var reach = sp ? 2 * r : 0;
+    var outward = this.pos(n.ang || 0, 32 + reach * Math.abs(Math.sin(n.ang || 0)));
     var label;
     if (!n.livingKids || n.livingKids.length || root) {
       label = el('text', { 'class': 'living-label', 'text-anchor': 'middle', y: root ? 42 : 32 }, g);
@@ -184,7 +207,7 @@ FT.views.living = {
     } else {
       var deg = n.ang * 180 / Math.PI;
       var right = n.ang >= 0;
-      var gap = hasKids ? 48 : 28;
+      var gap = (hasKids ? 48 : 28) + reach * Math.abs(Math.sin(n.ang));
       label = el('text', { 'class': 'living-label', dy: '0.32em', x: right ? gap : -gap,
         'text-anchor': right ? 'start' : 'end', transform: 'rotate(' + (right ? deg - 90 : deg + 90) + ')' }, g);
       el('tspan', { 'class': 'nm' }, label).textContent = this.shortName(n);
