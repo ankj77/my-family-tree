@@ -4,6 +4,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
   SPRIG_LEAF: 'M0,0 C2,-3 6,-3 8,0 C6,3 2,3 0,0 Z',
 
   leafCluster: FT.views.living.leafCluster,
+  labelPad: 80,
 
   sprig: function (g, x, y, flip, scale) {
     var s = FT.el('g', { 'class': 'gd-sprig',

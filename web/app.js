@@ -853,7 +853,6 @@ FT.boot = function (data) {
       FT.drawNode(nodes, n);
       FT.kidsAt(n, depth).forEach(function (c) { walk(c, depth + 1); });
     })(top, 0);
-    if (view.afterNodes) view.afterNodes(nodes);
     branchControls(nodes);
     markEnds();
     if (FT.state.picks.length) {
