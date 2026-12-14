@@ -460,7 +460,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
     <button id="login-enter" type="submit">Log in</button>
     <button class="install-app hidden" type="button">Install app on this phone</button>
     <p id="login-msg" role="alert"></p>
-    <p class="login-version">Version 1.34.2</p>
+    <p class="login-version">Version 1.34.3</p>
   </form>
   <form id="setup-form" hidden>
     <img class="login-logo" src="web/icons/logo.png" alt="">
@@ -526,7 +526,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   </div>
 </div>
 <div id="stage"><svg><defs><marker id="ft-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto"><path class="ft-arrow" d="M0,0 L10,5 L0,10 Z"/></marker><linearGradient id="ft-bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#4a2e17"/><stop offset="45%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#5a3920"/></linearGradient></defs><g id="viewport"></g></svg>
-  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.34.2</small></p>
+  <p id="ornament-motto">Generations grow,<br>roots stay forever<small class="motto-version">Version 1.34.3</small></p>
   <p id="ornament-story">Our Roots<br>Our Family<br>Our Story</p>
 </div>
 <div id="unlinked"></div>
@@ -586,6 +586,29 @@ FT.boot = function (data) {
       c.spouses = nest && nest.spouse[c.id] ? pick([nest.spouse[c.id]]) : [];
       c.children.forEach(function (k) { FT.parentOf[k.id] = c; });
     });
+  };
+
+  FT.linkLift = function (root) {
+    var lift = {};
+    if (!root.hidden || !FT.linkEdges || !(FT.linkBridges || []).length) return lift;
+    var tree = {}, depth = {}, shift = {};
+    (root.children || []).forEach(function (r) {
+      (function walk(n, d) {
+        tree[n.id] = r.id;
+        depth[n.id] = d;
+        (n.children || []).forEach(function (c) { walk(c, d + 1); });
+      })(r, 0);
+    });
+    if (root.children.length) shift[root.children[0].id] = 0;
+    FT.linkBridges.forEach(function (b) {
+      var ta = tree[b[0]], tb = tree[b[1]];
+      if (ta === undefined || tb === undefined) return;
+      if (shift[ta] !== undefined && shift[tb] === undefined) shift[tb] = depth[b[0]] + shift[ta] - depth[b[1]];
+      else if (shift[tb] !== undefined && shift[ta] === undefined) shift[ta] = depth[b[1]] + shift[tb] - depth[b[0]];
+    });
+    var low = Math.min.apply(null, Object.keys(shift).map(function (k) { return shift[k]; }).concat([0]));
+    Object.keys(tree).forEach(function (id) { lift[id] = (shift[tree[id]] || 0) - low; });
+    return lift;
   };
 
   FT.top = function () {
@@ -2091,6 +2114,11 @@ FT.views.poster = {
       }
       cursor = Math.max(cursor, n.x + FT.nodeW(n) + FT.H_GAP);
     })(root, 0);
+    var lift = FT.linkLift(root);
+    Object.keys(lift).forEach(function (id) {
+      var n = FT.byId[id];
+      if (n && lift[id]) { n.y = view.rowTop(n.depth + lift[id]); top = Math.min(top, n.y); }
+    });
     this.cx = root.x + FT.jointX(root);
     this.legendY = top - 120;
     this.extentPad = {
@@ -2339,10 +2367,13 @@ FT.views.living = {
     var step = slots > 1 ? span / (slots - 1) : 0;
     var minGap = big ? 46 : 70, dy = big ? 150 : 175;
     var byDepth = [];
+    var lift = FT.linkLift(root);
     placed.forEach(function (n) {
       n.ang = (n.slot - (slots - 1) / 2) * step;
-      (byDepth[n.depth] = byDepth[n.depth] || []).push(n.ang);
+      n.level = n.depth + (lift[n.id] || 0);
+      (byDepth[n.level] = byDepth[n.level] || []).push(n.ang);
     });
+    for (var b = 0; b < byDepth.length; b++) byDepth[b] = byDepth[b] || [];
     var height = byDepth.length - 1;
     var need = [0];
     var outer = height * dy;
@@ -2360,7 +2391,7 @@ FT.views.living = {
 
     var minX = 0, maxX = 0, minY = 0;
     placed.forEach(function (n) {
-      n.ring = rings[n.depth];
+      n.ring = rings[n.level];
       var p = view.pos(n.ang, n.ring);
       n.x = p.x;
       n.y = p.y;
@@ -3483,7 +3514,7 @@ FT.views.gilded = Object.assign(Object.create(FT.views.watercolor), {
     document.getElementById('menu').appendChild(user);
     var version = document.createElement('p');
     version.className = 'menu-version';
-    version.textContent = 'Version 1.34.2';
+    version.textContent = 'Version 1.34.3';
     document.getElementById('menu').appendChild(version);
   }
 

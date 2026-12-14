@@ -37,10 +37,13 @@ FT.views.living = {
     var step = slots > 1 ? span / (slots - 1) : 0;
     var minGap = big ? 46 : 70, dy = big ? 150 : 175;
     var byDepth = [];
+    var lift = FT.linkLift(root);
     placed.forEach(function (n) {
       n.ang = (n.slot - (slots - 1) / 2) * step;
-      (byDepth[n.depth] = byDepth[n.depth] || []).push(n.ang);
+      n.level = n.depth + (lift[n.id] || 0);
+      (byDepth[n.level] = byDepth[n.level] || []).push(n.ang);
     });
+    for (var b = 0; b < byDepth.length; b++) byDepth[b] = byDepth[b] || [];
     var height = byDepth.length - 1;
     var need = [0];
     var outer = height * dy;
@@ -58,7 +61,7 @@ FT.views.living = {
 
     var minX = 0, maxX = 0, minY = 0;
     placed.forEach(function (n) {
-      n.ring = rings[n.depth];
+      n.ring = rings[n.level];
       var p = view.pos(n.ang, n.ring);
       n.x = p.x;
       n.y = p.y;

@@ -51,6 +51,29 @@ FT.boot = function (data) {
     });
   };
 
+  FT.linkLift = function (root) {
+    var lift = {};
+    if (!root.hidden || !FT.linkEdges || !(FT.linkBridges || []).length) return lift;
+    var tree = {}, depth = {}, shift = {};
+    (root.children || []).forEach(function (r) {
+      (function walk(n, d) {
+        tree[n.id] = r.id;
+        depth[n.id] = d;
+        (n.children || []).forEach(function (c) { walk(c, d + 1); });
+      })(r, 0);
+    });
+    if (root.children.length) shift[root.children[0].id] = 0;
+    FT.linkBridges.forEach(function (b) {
+      var ta = tree[b[0]], tb = tree[b[1]];
+      if (ta === undefined || tb === undefined) return;
+      if (shift[ta] !== undefined && shift[tb] === undefined) shift[tb] = depth[b[0]] + shift[ta] - depth[b[1]];
+      else if (shift[tb] !== undefined && shift[ta] === undefined) shift[ta] = depth[b[1]] + shift[tb] - depth[b[0]];
+    });
+    var low = Math.min.apply(null, Object.keys(shift).map(function (k) { return shift[k]; }).concat([0]));
+    Object.keys(tree).forEach(function (id) { lift[id] = (shift[tree[id]] || 0) - low; });
+    return lift;
+  };
+
   FT.top = function () {
     return (FT.state.branch && FT.byId[FT.state.branch]) || tree;
   };

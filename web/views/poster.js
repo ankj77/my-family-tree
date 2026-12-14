@@ -41,6 +41,11 @@ FT.views.poster = {
       }
       cursor = Math.max(cursor, n.x + FT.nodeW(n) + FT.H_GAP);
     })(root, 0);
+    var lift = FT.linkLift(root);
+    Object.keys(lift).forEach(function (id) {
+      var n = FT.byId[id];
+      if (n && lift[id]) { n.y = view.rowTop(n.depth + lift[id]); top = Math.min(top, n.y); }
+    });
     this.cx = root.x + FT.jointX(root);
     this.legendY = top - 120;
     this.extentPad = {
