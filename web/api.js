@@ -31,7 +31,8 @@
     ids.forEach(function (id) {
       var other = partner[id];
       if (!other || folded[id] || spouse[id]) return;
-      var keep = parents[id] || !parents[other] ? id : other;
+      if (parents[id] && parents[other]) return;
+      var keep = parents[id] ? id : other;
       var drop = keep === id ? other : id;
       spouse[keep] = drop;
       folded[drop] = keep;
@@ -44,7 +45,12 @@
       if (up) (children[rep(up)] = children[rep(up)] || []).push(id);
       else roots.push(id);
     });
-    return { roots: roots, children: children, spouse: spouse };
+    var bridges = [];
+    ids.forEach(function (id) {
+      var other = partner[id];
+      if (other && !folded[id] && !folded[other] && !spouse[id] && !spouse[other] && ids.indexOf(other) > ids.indexOf(id)) bridges.push([id, other]);
+    });
+    return { roots: roots, children: children, spouse: spouse, bridges: bridges };
   };
 
   api.pickFamily = function (requested, stored, home, villages) {

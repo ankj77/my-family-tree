@@ -116,4 +116,17 @@ assert.strictEqual(api.needsNamePrompt({ can_name: false, known_name: null, nick
   assert.deepStrictEqual(married.roots, ['ram']);
   assert.deepStrictEqual(married.children.ram, ['ridhi', 'neha']);
   assert.deepStrictEqual(married.spouse, { ridhi: 'ankur' });
+
+  var crossed = api.nestLink(['praveen', 'jug', 'naresh', 'simpy', 'amit', 'shashi', 'om', 'mukesh', 'sneh'], [
+    { from: 'jug', to: 'praveen', label: 'son' }, { from: 'jug', to: 'naresh', label: 'son' },
+    { from: 'naresh', to: 'simpy', label: 'daughter' }, { from: 'simpy', to: 'amit', label: 'married' },
+    { from: 'shashi', to: 'amit', label: 'son' }, { from: 'om', to: 'shashi', label: 'daughter' },
+    { from: 'om', to: 'mukesh', label: 'son' }, { from: 'mukesh', to: 'sneh', label: 'married' }
+  ]);
+  assert.deepStrictEqual(crossed.roots, ['jug', 'om']);
+  assert.deepStrictEqual(crossed.children.naresh, ['simpy']);
+  assert.deepStrictEqual(crossed.children.shashi, ['amit']);
+  assert.deepStrictEqual(crossed.children.om, ['shashi', 'mukesh']);
+  assert.deepStrictEqual(crossed.spouse, { mukesh: 'sneh' });
+  assert.deepStrictEqual(crossed.bridges, [['simpy', 'amit']]);
 })();

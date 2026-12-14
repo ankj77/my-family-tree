@@ -17,7 +17,8 @@ FT.views.poster = {
       n.x += dx;
       FT.kidsAt(n, depth).forEach(function (c) { shiftRight(c, depth + 1, dx); });
     }
-    var top = Infinity;
+    var top = Infinity, partnerOf = {}, placed = {};
+    (FT.linkEdges && FT.linkBridges || []).forEach(function (b) { partnerOf[b[0]] = b[1]; partnerOf[b[1]] = b[0]; });
     (function place(n, depth) {
       n.depth = depth;
       n.y = view.rowTop(depth);
@@ -25,6 +26,8 @@ FT.views.poster = {
       var kids = FT.kidsAt(n, depth);
       var start = cursor;
       if (!kids.length) {
+        if (placed[partnerOf[n.id]]) cursor += 120;
+        placed[n.id] = true;
         n.x = cursor;
         cursor += FT.nodeW(n) + FT.H_GAP;
         return;

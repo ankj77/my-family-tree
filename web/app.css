@@ -430,3 +430,7 @@ html.api-busy::after{content:"Loading…";position:fixed;top:8px;left:50%;transf
   [data-view=gilded] .wc-node:hover .wc-label,[data-view=gilded] .wc-node.hl .wc-label{fill:#F3D27A;}
   .gd-plate{fill:#25412F;}
   .gd-banner,.gd-sprig path{fill:none;stroke:#C9A55A;stroke-width:1.3;stroke-linecap:round;}
+.link-bridge{pointer-events:none;}
+.link-bridge path{fill:none;stroke:#C9A13B;stroke-width:3;stroke-dasharray:10 6;}
+.link-bridge circle{fill:none;stroke:#C9A13B;stroke-width:3;}
+.link-bridge text{font-family:var(--font);font-size:15px;font-weight:700;fill:#8A6A1F;paint-order:stroke;stroke:#FBF6EA;stroke-width:4px;}

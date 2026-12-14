@@ -40,6 +40,7 @@ FT.boot = function (data) {
   FT.shapeLink = function (flat) {
     var cards = FT.linkCards = FT.linkCards || tree.children.slice();
     var nest = flat ? null : FT.api.nestLink(cards.map(function (c) { return c.id; }), FT.linkEdges);
+    FT.linkBridges = nest ? nest.bridges : [];
     var pick = function (ids) { return (ids || []).map(function (id) { return FT.byId[id]; }); };
     FT.parentOf = {};
     tree.children = nest ? pick(nest.roots) : cards;
@@ -893,6 +894,7 @@ FT.boot = function (data) {
       FT.drawNode(nodes, n);
       FT.kidsAt(n, depth).forEach(function (c) { walk(c, depth + 1); });
     })(top, 0);
+    drawBridges(nodes);
     branchControls(nodes);
     markEnds();
     if (FT.state.picks.length) {
@@ -902,6 +904,29 @@ FT.boot = function (data) {
     markPlace();
     apply();
   };
+
+  function cardBox(layer, id) {
+    var g = layer.querySelector('.card[data-id="' + id + '"]');
+    if (!g) return null;
+    var b = g.getBBox(), m = g.transform.baseVal.consolidate();
+    var x = m ? m.matrix.e : 0, y = m ? m.matrix.f : 0;
+    return { left: x + b.x, right: x + b.x + b.width, mid: y + b.y + b.height / 2 };
+  }
+
+  function drawBridges(layer) {
+    if (!FT.linkEdges || FT.state.viewId === 'chart') return;
+    (FT.linkBridges || []).forEach(function (pair) {
+      var a = cardBox(layer, pair[0]), b = cardBox(layer, pair[1]);
+      if (!a || !b) return;
+      if (a.left > b.left) { var t = a; a = b; b = t; }
+      var g = el('g', { 'class': 'link-bridge' }, layer);
+      var x1 = a.right + 6, x2 = b.left - 6, cx = (x1 + x2) / 2, cy = (a.mid + b.mid) / 2;
+      el('path', { d: 'M' + x1 + ',' + a.mid + ' C' + cx + ',' + a.mid + ' ' + cx + ',' + b.mid + ' ' + x2 + ',' + b.mid }, g);
+      el('circle', { cx: cx - 6, cy: cy, r: 8 }, g);
+      el('circle', { cx: cx + 6, cy: cy, r: 8 }, g);
+      el('text', { x: cx, y: cy + 26, 'text-anchor': 'middle' }, g).textContent = 'Married';
+    });
+  }
 
   function clearHl(){
     var hl=vp.querySelectorAll('.hl');
