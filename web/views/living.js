@@ -105,17 +105,23 @@ FT.views.living = {
     el('ellipse', { 'class': 'living-ground', cx: 0, cy: trunkH + 10,
       rx: Math.max(380, this.crown * 0.75), ry: Math.max(50, this.crown * 0.06) }, g);
     var bark = el('g', { 'class': 'root-art living-bark' }, g);
-    [[-1, 0.9], [-1, 0.45], [1, 0.5], [1, 0.95]].forEach(function (r) {
-      var s = r[0], f = r[1];
-      var ex = s * trunkW * (1.2 + f), ey = trunkH + 14 + f * 10;
-      el('path', { d: view.branchPath(at(s * trunkW * 0.25, trunkH - 25), at(s * trunkW * 0.35, trunkH),
-        at(ex * 0.7, ey - 4), at(ex, ey), trunkW * 0.42 * f + 6, 2) }, bark);
-    });
-    el('path', { d: view.branchPath(at(0, trunkH + 6), at(0, trunkH * 0.6), at(0, trunkH * 0.3), at(0, 0),
-      trunkW * 1.15, this.width(root)) }, bark);
+    var forest = root.hidden && root.livingKids.length > 1;
+    var trunk = function (x, top, w) {
+      [[-1, 0.9], [-1, 0.45], [1, 0.5], [1, 0.95]].forEach(function (r) {
+        var s = r[0], f = r[1];
+        var ex = x + s * w * (1.2 + f), ey = trunkH + 14 + f * 10;
+        el('path', { d: view.branchPath(at(x + s * w * 0.25, trunkH - 25), at(x + s * w * 0.35, trunkH),
+          at(x + (ex - x) * 0.7, ey - 4), at(ex, ey), w * 0.42 * f + 6, 2) }, bark);
+      });
+      el('path', { d: view.branchPath(at(x, trunkH + 6), at(x, trunkH * 0.6 + top.y * 0.4), at(top.x, trunkH * 0.3 + top.y * 0.7), top,
+        w * 1.15, view.width(top.n)) }, bark);
+    };
+    if (forest) root.livingKids.forEach(function (r) { trunk(r.x, { x: r.x, y: r.y, n: r }, view.width(r) * 1.35); });
+    else trunk(0, { x: 0, y: 0, n: root }, trunkW);
 
     var branches = el('g', { 'class': 'living-bark' }, g);
     (function walk(n) {
+      if (forest && n === root) { n.livingKids.forEach(walk); return; }
       n.livingKids.forEach(function (c) {
         var mid = n.ring + (c.ring - n.ring) * 0.5;
         var d = view.branchPath(at(n.x, n.y), view.pos(n.ang, n.depth === 0 ? (c.ring - n.ring) * 0.35 : mid),
@@ -125,6 +131,7 @@ FT.views.living = {
       });
     })(root);
     (function knots(n) {
+      if (forest && n === root) { n.livingKids.forEach(knots); return; }
       el('circle', { 'class': 'living-knot', cx: n.x, cy: n.y, r: view.width(n) * 0.36 }, branches);
       n.livingKids.forEach(knots);
     })(root);
